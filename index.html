@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manufasturers · Quote demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --brand:#FF5000;--brand-ink:#FF6B26;--brand-soft:rgba(255,80,0,.12);--brand-line:rgba(255,80,0,.45);
+  --ink:#EDEDED;--muted:#9A9A9A;--line:#262626;--bg:#0B0B0B;--card:#151515;--field:#101010;--hover:#1E1E1E;
+  --flag-bg:rgba(255,80,0,.10);--flag-line:#FF5000;--r:14px;color-scheme:dark;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+aside{background:var(--card);border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:4px;position:sticky;top:0;height:100vh}
+.brand{display:flex;align-items:center;gap:8px;padding:4px 8px 18px}
+.wm{font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:17px;letter-spacing:.5px;color:var(--brand)}
+.wm b{color:var(--ink)}
+.nav{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:10px;border:0;background:none;color:var(--muted);font:500 14px Inter,sans-serif;cursor:pointer;text-align:left;width:100%}
+.nav:hover{background:var(--hover);color:var(--ink)}
+.nav.on{background:var(--brand-soft);color:var(--brand-ink);font-weight:600}
+.nav svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.cnt{margin-left:auto;background:var(--brand);color:#0B0B0B;font-size:11px;font-weight:700;border-radius:999px;padding:1px 7px}
+.newbtn{margin:0 0 12px}
+.aside-foot{margin-top:auto;padding:0 8px}
+.top{display:flex;align-items:center;gap:12px;padding:14px 32px;border-bottom:1px solid var(--line);background:var(--card);position:sticky;top:0;z-index:4}
+.pill{font-size:11px;font-weight:600;padding:5px 10px;border-radius:999px;background:var(--hover);color:var(--muted);white-space:nowrap}
+.content{padding:24px 32px 48px;max-width:1240px}
+h1{font-family:'Chakra Petch',sans-serif;font-size:26px;font-weight:700}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;margin-bottom:14px}
+.row{display:flex;align-items:center;gap:12px}.grow{flex:1;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:16px}
+.stat .v{font-family:'Chakra Petch',sans-serif;font-size:22px;font-weight:700}
+.stat .l{font-size:12px;color:var(--muted)}
+.chips{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 14px;font-size:13px;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.t-Draft{background:#222;color:#9A9A9A}
+.t-Sent{background:#2E2E2E;color:#EDEDED}
+.t-Follow-up{background:transparent;color:var(--brand-ink);box-shadow:inset 0 0 0 1px var(--brand)}
+.t-Won{background:var(--brand);color:#0B0B0B}
+.t-Lost{background:transparent;color:#777;box-shadow:inset 0 0 0 1px #333}
+.amt{font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:16px}
+.muted{color:var(--muted);font-size:12px}.b{font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:11px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.4px}
+td,th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+tr.click{cursor:pointer}tr.click:hover td{background:var(--hover)}
+.r{text-align:right}
+tr.tot td{font-weight:700;border-bottom:0;font-size:15px}
+label.f{display:block;font-size:12px;font-weight:600;color:var(--muted);margin:12px 0 5px}
+input,select{width:100%;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 12px;font:inherit;background:var(--field);color:var(--ink)}
+input:focus,select:focus{outline:2px solid var(--brand);border-color:transparent}
+input[type=file]{height:auto;padding:9px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 14px}.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:0 12px}
+.flag input,.flag select{background:var(--flag-bg);border-color:var(--flag-line)}
+.flagnote{font-size:11px;color:var(--brand-ink);margin-top:4px;font-weight:600}
+.btn{height:42px;border-radius:10px;border:0;font:600 14px Inter,sans-serif;padding:0 18px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn-p{background:var(--brand);color:#0B0B0B}.btn-p:hover{filter:brightness(1.08)}
+.btn-s{background:var(--card);border:1px solid var(--line);color:var(--ink)}.btn-s:hover{background:var(--hover)}
+.btn-wa{background:#EDEDED;color:#0B0B0B}.btn-wa:hover{background:#FFFFFF}
+.btn-sm{height:32px;padding:0 12px;font-size:13px}
+.banner{background:var(--brand-soft);border:1px solid var(--brand-line);border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:14px}
+.warnbox{background:var(--flag-bg);border:1px solid var(--flag-line);border-radius:12px;padding:10px 14px;font-size:13px;margin-bottom:14px}
+.src{width:34px;height:34px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;background:#222;color:#EDEDED}
+.src-wa{color:var(--brand-ink)}
+.wiz{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px;align-items:start}
+.steps{display:flex;gap:8px;margin-bottom:18px}
+.step{flex:1;border:0;background:none;text-align:left;cursor:pointer;color:var(--muted);font:500 12px Inter,sans-serif;padding:0}
+.step i{display:block;height:4px;border-radius:4px;background:var(--line);margin-bottom:6px}
+.step.on{color:var(--ink)}.step.on i{background:var(--brand)}
+.step.cur{color:var(--brand-ink);font-weight:700}
+.panel{position:sticky;top:84px}
+.price{font-family:'Chakra Petch',sans-serif;font-weight:700;font-size:34px;color:var(--brand-ink);line-height:1.1}
+.li{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0;border-bottom:1px dashed var(--line)}
+.op{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:10px}
+.op.on{border-color:var(--brand)}
+.op-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;cursor:pointer}
+.sw{width:42px;height:24px;border-radius:12px;background:#333;position:relative;transition:.2s;flex-shrink:0}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#EDEDED;transition:.2s}
+.op.on .sw{background:var(--brand)}.op.on .sw::after{left:21px;background:#0B0B0B}
+.op-b{padding:0 16px 14px}
+.custgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.cust{display:flex;align-items:center;gap:12px;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer}
+.cust:hover{background:var(--hover)}
+.cust.sel{border-color:var(--brand);background:var(--brand-soft)}
+.av{width:38px;height:38px;border-radius:50%;background:#2E2E2E;color:var(--ink);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex-shrink:0}
+.cust.sel .av{background:var(--brand);color:#0B0B0B}
+.stsel{height:30px;font-size:12px;width:auto;padding:0 8px;border-radius:999px;font-weight:600;border:0}
+summary{cursor:pointer;font-weight:600;list-style:none}
+.bar{height:4px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;width:40%;background:var(--brand);animation:slide 1s linear infinite}
+@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(260%)}}
+.paper{background:#fff;color:#141414;border:1px solid #2E2E2E;border-radius:8px;padding:28px 32px;font-size:13px;line-height:1.55;margin-bottom:14px}
+.paper td,.paper th{border-color:#E5E5E5;color:#141414}.paper th{color:#6B6B6B}
+.pm{color:#6B6B6B;font-size:12px}
+.qp-h{display:flex;justify-content:space-between;gap:16px;border-bottom:3px solid #FF5000;padding-bottom:12px;margin-bottom:14px}
+.qp-shop{font-family:'Chakra Petch',sans-serif;font-size:22px;font-weight:700}
+.made{margin-top:18px;padding-top:8px;border-top:1px solid #E5E5E5;font-size:10px;color:#6B6B6B;text-align:center}
+#toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);background:#EDEDED;color:#0B0B0B;padding:10px 18px;border-radius:999px;font-size:13px;opacity:0;transition:.25s;pointer-events:none;z-index:9;max-width:90vw;text-align:center}
+#toast.show{opacity:1}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-thumb{background:#2A2A2A;border-radius:10px}::-webkit-scrollbar-track{background:var(--bg)}
+@media(max-width:960px){
+  .app{grid-template-columns:1fr}
+  aside{position:static;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;border-right:0;border-bottom:1px solid var(--line)}
+  .nav{width:auto}.brand{padding:4px 8px}.newbtn{margin:0}.aside-foot{display:none}
+  .wiz{grid-template-columns:1fr}.panel{position:static}
+  .stats{grid-template-columns:repeat(2,1fr)}.g3,.g4{grid-template-columns:1fr 1fr}
+  .content,.top{padding-left:16px;padding-right:16px}
+}
+@media print{
+  aside,.top,#toast,.noprint{display:none!important}
+  .app,.wiz{display:block}body{background:#fff}.content{padding:0}.paper{border:0}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside id="aside"></aside>
+  <div>
+    <div class="top">
+      <div class="grow"><div class="b" id="topTitle"></div><div class="muted" id="topSub"></div></div>
+      <span class="pill">Demo · sample rates · nothing is saved</span>
+    </div>
+    <div class="content" id="main"></div>
+  </div>
+</div>
+<div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+/* ===== helpers ===== */
+const $ = s => document.querySelector(s);
+const inr = n => '₹' + Math.round(n).toLocaleString('en-IN');
+const inr2 = n => '₹' + n.toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const esc = v => String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const deep = o => JSON.parse(JSON.stringify(o));
+const getPath = (o,p) => p.split('.').reduce((a,k)=>a?.[k], o);
+function setPath(o,p,v){const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++)x=x[k[i]];x[k[k.length-1]]=v;}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600);}
+function fy(){const d=new Date();const y=d.getMonth()>=3?d.getFullYear():d.getFullYear()-1;return `${y%100}-${(y+1)%100}`;}
+const qno = () => `QT/${fy()}/${String(S.seq).padStart(4,'0')}`;
+const initials = n => n.split(' ').filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+
+const A=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'];
+const B=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'];
+const two = n => n<20 ? A[n] : B[Math.floor(n/10)] + (n%10 ? ' '+A[n%10] : '');
+const three = n => { const h=Math.floor(n/100), r=n%100; return (h ? A[h]+' Hundred'+(r?' ':'') : '') + (r ? two(r) : ''); };
+function words(n){ n=Math.round(n); if(n===0) return 'Zero'; let s='';
+  const cr=Math.floor(n/1e7); n%=1e7; const l=Math.floor(n/1e5); n%=1e5; const th=Math.floor(n/1000); n%=1000;
+  if(cr) s+=words(cr)+' Crore '; if(l) s+=two(l)+' Lakh '; if(th) s+=two(th)+' Thousand '; if(n) s+=three(n);
+  return s.trim(); }
+
+/* ===== demo data ===== */
+const S = {
+  screen:'inbox', step:1, filter:'All', seq:42, reading:null, mode:'time', buyQty:0, lastSpec:'',
+  shop:{name:'Your Shop Name', phone:'98XXXXXXXX', gstin:'GSTIN not added', upi:'yourshop@upi', advPct:50},
+  rates:{
+    materials:[
+      {name:'MS (Mild Steel)', rate:72, density:7.85, cutFactor:1},
+      {name:'SS 304', rate:240, density:8.0, cutFactor:0.6},
+      {name:'Aluminium 5052', rate:320, density:2.68, cutFactor:0.8},
+      {name:'GI Sheet', rate:85, density:7.85, cutFactor:1}
+    ],
+    scrap:10,
+    speeds:[[0,25],[1.5,18],[2,12],[3,8],[5,5],[6,4],[8,2.8],[10,2],[12,1.5]],
+    shopHr:600, laserPerM:25, perPierce:2, perBend:8, weldPerCm:3,
+    powderPerM2:180, minOrder:1500, minMargin:12
+  },
+  wc:{
+    laser:{name:'Fiber laser 3 kW', rate:1200, setup:10, pierceSec:1.5, handleMin:0.5},
+    brake:{name:'CNC press brake', rate:900, secPerBend:15, setupFirst:10, setupExtra:5},
+    weld:{name:'MIG welding', rate:600, setup:15, cmPerMin:6}
+  },
+  mhr:{price:2500000, years:7, kw:12, unit:9, cons:250, operator:22000, other:30000, hours:208, util:70},
+  customers:[
+    {name:'Apex Enclosures', city:'Pune', phone:'9876543210'},
+    {name:'Kaveri Pumps Pvt Ltd', city:'Coimbatore', phone:'9876500011'},
+    {name:'Mehta Electricals', city:'Rajkot', phone:'9898012345'},
+    {name:'Nova Agro Machines', city:'Ludhiana', phone:'9815098150'}
+  ],
+  quotes:[
+    {no:'QT/26-27/0041', date:'01 Dec', days:4, cust:'Nova Agro Machines', part:'Hopper side plate', qty:40, pc:1025, amt:48380, status:'Follow-up',
+     d:{part:'Hopper side plate', mat:0, t:4, L:800, W:600, qty:40, laser:{on:true,cut:3.2,holes:8}, bend:{on:true,n:2}, powder:{on:false,area:0}}},
+    {no:'QT/26-27/0040', date:'02 Dec', days:3, cust:'Apex Enclosures', part:'Door frame', qty:50, pc:2144, amt:126496, status:'Won',
+     d:{part:'Door frame', mat:0, t:2, L:1800, W:700, qty:50, laser:{on:true,cut:6.4,holes:12}, bend:{on:true,n:6}, powder:{on:true,area:2.5}}},
+    {no:'QT/26-27/0039', date:'30 Nov', days:5, cust:'Mehta Electricals', part:'Meter box', qty:20, pc:950, amt:22420, status:'Sent',
+     d:{part:'Meter box', mat:3, t:1.2, L:600, W:450, qty:20, laser:{on:true,cut:2.8,holes:6}, bend:{on:true,n:8}, powder:{on:true,area:0.55}}},
+    {no:'QT/26-27/0038', date:'28 Nov', days:7, cust:'Kaveri Pumps Pvt Ltd', part:'Guard cover', qty:100, pc:520, amt:61360, status:'Lost',
+     d:{part:'Guard cover', mat:0, t:2, L:450, W:350, qty:100, laser:{on:true,cut:1.9,holes:4}, bend:{on:true,n:3}, powder:{on:true,area:0.32}}},
+    {no:'QT/26-27/0037', date:'27 Nov', days:8, cust:'Apex Enclosures', part:'Mounting bracket', qty:150, pc:90, amt:15930, status:'Won',
+     d:{part:'Mounting bracket', mat:0, t:3, L:120, W:80, qty:150, laser:{on:true,cut:0.5,holes:2}, bend:{on:true,n:1}, powder:{on:false,area:0}}},
+    {no:'QT/26-27/0036', date:'20 Nov', days:15, cust:'Apex Enclosures', part:'Panel side cover', qty:50, pc:545, amt:32155, status:'Won',
+     d:{part:'Panel side cover', mat:0, t:3, L:500, W:300, qty:50, laser:{on:true,cut:1.6,holes:4}, bend:{on:true,n:4}, powder:{on:true,area:0.3}}}
+  ],
+  inbox:[
+    {src:'mail', from:'Kaveri Pumps Pvt Ltd', subject:'RFQ: Motor base plate, 120 nos', time:'Today 10:42', cust:1,
+     x:{part:'Motor base plate', mat:0, t:6, L:400, W:250, qty:120, laser:{on:true,cut:1.9,holes:6}, bend:{on:false,n:0}, powder:{on:true,area:0.2}},
+     flags:['t','laser.holes'],
+     assume:[['Material: MS','Drawing title block'],['Thickness: 6 mm','Title block, blurry. Please confirm'],['Size: 400 × 250 mm','Drawing dimensions'],['6 holes Ø14','Hole table on drawing'],['Powder coat RAL 7035','Drawing note 4'],['Quantity: 120','Email body']]},
+    {src:'wa', from:'Mehta Electricals', subject:'Photo: SS cover, 30 pcs', time:'Today 09:15', cust:2,
+     x:{part:'Junction box cover', mat:1, t:1.5, L:300, W:200, qty:30, laser:{on:true,cut:1.2,holes:4}, bend:{on:true,n:4}, powder:{on:false,area:0}},
+     flags:['L','W','bend.n'],
+     assume:[['Material: SS 304','WhatsApp message text'],['Size: 300 × 200 mm','Estimated from photo, no scale. Please confirm'],['4 bends','Counted in photo. Please confirm'],['Quantity: 30','WhatsApp message text']]},
+    {src:'mail', from:'Apex Enclosures', subject:'Re: Panel side cover, qty 50', time:'Yesterday', cust:0,
+     x:{part:'Panel side cover', mat:0, t:3, L:500, W:300, qty:50, laser:{on:true,cut:1.6,holes:4}, bend:{on:true,n:4}, powder:{on:true,area:0.3}},
+     flags:[],
+     assume:[['Same part as QT/26-27/0036','Previous order from this customer'],['Quantity: 50','Email body']]}
+  ]
+};
+function blankDraft(){ return {
+  cust:null, part:'', mat:0, t:3, L:500, W:300, qty:50,
+  laser:{on:true,cut:1.6,holes:4}, bend:{on:true,n:4}, weld:{on:false,cm:0},
+  powder:{on:true,area:0.3}, other:{on:false,amt:0},
+  breaks:[10,25,50,100], transport:1000, markup:20, gst:18,
+  terms:'50% advance, balance before dispatch', delivery:'', validity:15,
+  flags:[], from:null, rfq:null, file:null, assume:[], repeatOf:null }; }
+S.draft = blankDraft();
+
+/* ===== costing (DEMO formulas) ===== */
+function speedFor(t){ let s=S.rates.speeds[0][1]; for(const r of S.rates.speeds){ if(t>=r[0]) s=r[1]; } return s; }
+function calc(q){
+  const d=S.draft, R=S.rates, W=S.wc, m=R.materials[d.mat]||R.materials[0], time=S.mode==='time';
+  q=Math.max(1, q||1);
+  const kg = d.L*d.W*d.t*m.density*1e-6;
+  const mat = kg*m.rate*(1+R.scrap/100);
+  const ops=[];
+  if(d.laser.on){
+    const pierces=d.laser.holes+1;
+    if(time){
+      const sp=Math.max(0.1, speedFor(d.t)*m.cutFactor);
+      const cyc=d.laser.cut/sp + pierces*W.laser.pierceSec/60 + W.laser.handleMin;
+      ops.push({k:'laser',name:'Laser cutting',wc:W.laser.name,setupMin:W.laser.setup,cycleMin:cyc,run:cyc*W.laser.rate/60,setup:W.laser.setup*W.laser.rate/60});
+    } else ops.push({k:'laser',name:'Laser cutting',wc:'Rate card',setupMin:0,cycleMin:null,run:d.laser.cut*R.laserPerM+pierces*R.perPierce,setup:0});
+  }
+  if(d.bend.on && d.bend.n>0){
+    const sm=W.brake.setupFirst+W.brake.setupExtra*(d.bend.n-1);
+    if(time){
+      const cyc=d.bend.n*W.brake.secPerBend/60;
+      ops.push({k:'bend',name:'Bending',wc:W.brake.name,setupMin:sm,cycleMin:cyc,run:cyc*W.brake.rate/60,setup:sm*W.brake.rate/60});
+    } else ops.push({k:'bend',name:'Bending',wc:'Rate card',setupMin:sm,cycleMin:null,run:d.bend.n*R.perBend,setup:sm*R.shopHr/60});
+  }
+  if(d.weld.on && d.weld.cm>0){
+    if(time){
+      const cyc=d.weld.cm/Math.max(0.1,W.weld.cmPerMin);
+      ops.push({k:'weld',name:'Welding',wc:W.weld.name,setupMin:W.weld.setup,cycleMin:cyc,run:cyc*W.weld.rate/60,setup:W.weld.setup*W.weld.rate/60});
+    } else ops.push({k:'weld',name:'Welding',wc:'Rate card',setupMin:0,cycleMin:null,run:d.weld.cm*R.weldPerCm,setup:0});
+  }
+  if(d.powder.on && d.powder.area>0) ops.push({k:'powder',name:'Powder coating',wc:'Outside vendor',setupMin:0,cycleMin:null,run:d.powder.area*R.powderPerM2,setup:0});
+  if(d.other.on && d.other.amt>0) ops.push({k:'other',name:'Other / bought-out',wc:'Bought-out',setupMin:0,cycleMin:null,run:d.other.amt,setup:0});
+  const runSum=ops.reduce((a,o)=>a+o.run,0), setupSum=ops.reduce((a,o)=>a+o.setup,0);
+  const per=mat+runSum+(setupSum+d.transport)/q;
+  let price=Math.round(per*(1+d.markup/100)), minApplied=false;
+  if(price*q<R.minOrder){ price=Math.ceil(R.minOrder/q); minApplied=true; }
+  return {m,kg,mat,ops,setupPc:setupSum/q,transPc:d.transport/q,per,price,minApplied};
+}
+function totals(){
+  const d=S.draft, c=calc(d.qty), sub=c.price*d.qty, gst=sub*d.gst/100;
+  return {c, sub, gst, grand:Math.round(sub+gst), profit:(c.price-c.per)*d.qty};
+}
+function lead(q){
+  const c=calc(q);
+  const mins=c.ops.reduce((a,o)=>a+o.setupMin+(o.cycleMin||0)*q,0);
+  return Math.ceil(mins/60/(8*0.7)) + (S.draft.powder.on?3:0) + 1;
+}
+const deliveryText = () => (S.draft.delivery||'').trim() || `about ${lead(S.draft.qty)} working days`;
+function lastWon(){
+  const d=S.draft, cu=S.customers[d.cust]; if(!cu||!d.part) return null;
+  return S.quotes.find(q=>q.cust===cu.name && q.status==='Won' && q.part.toLowerCase()===d.part.toLowerCase()) || null;
+}
+function guards(c){
+  const d=S.draft, R=S.rates, w=[];
+  if(c.minApplied) w.push(`Minimum order charge applied (${inr(R.minOrder)} for the order).`);
+  if(d.markup<R.minMargin) w.push(`Markup ${d.markup}% is below your minimum ${R.minMargin}%.`);
+  const lw=lastWon();
+  if(lw && lw.pc){
+    const diff=(c.price-lw.pc)/lw.pc*100;
+    if(diff<-8) w.push(`${Math.round(-diff)}% below the ${inr(lw.pc)}/pc this customer accepted on ${esc(lw.date)}. You may be leaving money on the table.`);
+    else if(diff>15) w.push(`${Math.round(diff)}% above the ${inr(lw.pc)}/pc accepted on ${esc(lw.date)}. Risk of losing the order.`);
+  }
+  return w;
+}
+function opInfo(k,c,q){
+  if(!S.draft[k].on) return 'Off';
+  const o=c.ops.find(x=>x.k===k); if(!o) return '₹0.00 / pc';
+  let s=inr2(o.run+o.setup/q)+' / pc';
+  if(o.cycleMin!=null) s+=` · ${o.cycleMin.toFixed(2)} min/pc`;
+  if(o.setupMin) s+=` + ${Math.round(o.setupMin)} min setup`;
+  return s+` · ${esc(o.wc)}`;
+}
+
+/* ===== fields ===== */
+const objFor = o => o==='rates'?S.rates : o==='shop'?S.shop : o==='wc'?S.wc : o==='mhr'?S.mhr : S.draft;
+function fld(label,k,o='draft',text=false){
+  const fl = o==='draft' && S.draft.flags.includes(k);
+  return `<div class="fld${fl?' flag':''}"><label class="f">${label}</label>
+    <input data-k="${k}" data-o="${o}" ${text?'type="text"':'type="number" step="any" inputmode="decimal" data-num'} value="${esc(getPath(objFor(o),k))}">
+    ${fl?'<div class="flagnote">⚠ AI read this — please confirm</div>':''}</div>`;
+}
+
+/* ===== icons + logo ===== */
+const ICON = {
+  inbox:'<path d="M3 13h5l2 3h4l2-3h5"/><path d="M5 5h14l2 8v6H3v-6z"/>',
+  quotes:'<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>',
+  customers:'<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M17 4a3 3 0 0 1 0 6M22 20c0-3-2-5-4-5"/>',
+  machines:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  rates:'<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>'
+};
+const LOGO = `<svg viewBox="0 0 64 44" height="28" aria-label="Manufasturers logo">
+  <path fill="#FF5000" d="M2 42V18l14 8v-8l14 8V4h10v16h22v22z"/>
+  <rect x="6" y="31" width="5" height="5" fill="#151515"/><rect x="49" y="26" width="5" height="5" fill="#151515"/><rect x="49" y="34" width="5" height="5" fill="#151515"/>
+  <g transform="translate(26 33)" fill="#151515"><circle r="6"/>
+    <rect x="-1.5" y="-8.5" width="3" height="17"/><rect x="-1.5" y="-8.5" width="3" height="17" transform="rotate(45)"/>
+    <rect x="-1.5" y="-8.5" width="3" height="17" transform="rotate(90)"/><rect x="-1.5" y="-8.5" width="3" height="17" transform="rotate(135)"/>
+    <circle r="2.4" fill="#FF5000"/></g></svg>`;
+
+/* ===== screens ===== */
+function scrInbox(){
+  const rows = S.inbox.map((r,i)=>`
+    <tr class="click" onclick="openRFQ(${i})">
+      <td style="width:48px"><span class="src ${r.src==='wa'?'src-wa':''}">${r.src==='wa'?'WA':'@'}</span></td>
+      <td><div class="b">${esc(r.from)}</div><div class="muted">${esc(r.subject)}</div></td>
+      <td class="muted">${r.time}</td>
+      <td><span class="tag ${r.flags.length?'t-Follow-up':'t-Won'}">${r.flags.length? r.flags.length+' fields to check':'Draft ready'}</span></td>
+      <td class="r"><button class="btn btn-s btn-sm">Open draft →</button></td>
+    </tr>`).join('');
+  return `<h1>RFQ inbox</h1><div class="sub">Enquiries from email and WhatsApp, pre-read by AI</div>
+    <div class="banner"><b>AI reads, you decide.</b> AI only fills in part details. Every rupee comes from your machines and rate card, and nothing is sent until you check it.</div>
+    <div class="card">${S.inbox.length
+      ? `<table><tr><th></th><th>From</th><th>Received</th><th>Status</th><th></th></tr>${rows}</table>`
+      : '<div class="muted">All caught up. No new enquiries.</div>'}</div>
+    <div class="card muted">Forward RFQ emails to <b>rfq-yourshop@manufasturers.in</b> (demo address) or share drawings to your shop's WhatsApp number.</div>`;
+}
+
+function scrQuotes(){
+  const q=S.quotes, won=q.filter(x=>x.status==='Won').length, lost=q.filter(x=>x.status==='Lost').length;
+  const open=q.filter(x=>x.status==='Sent'||x.status==='Follow-up').length, val=q.reduce((a,x)=>a+x.amt,0);
+  const due=q.map((x,i)=>({x,i})).filter(o=>(o.x.status==='Sent'||o.x.status==='Follow-up')&&o.x.days>=3);
+  const fs=['All','Draft','Sent','Follow-up','Won','Lost'];
+  const rows=q.map((x,i)=>({x,i})).filter(o=>S.filter==='All'||o.x.status===S.filter).map(({x,i})=>`
+    <tr><td class="muted">${esc(x.no)}</td><td class="muted">${esc(x.date)}</td><td class="b">${esc(x.cust)}</td><td>${esc(x.part)}</td>
+      <td class="r">${x.qty||''}</td><td class="r">${x.pc?inr(x.pc):''}</td><td class="r amt">${inr(x.amt)}</td>
+      <td class="r"><select class="stsel t-${x.status}" onchange="setStatus(${i},this.value)">${fs.slice(1).map(s=>`<option ${s===x.status?'selected':''}>${s}</option>`).join('')}</select></td>
+      <td class="r">${x.d?`<button class="btn btn-s btn-sm" onclick="repeatQuote(${i})">Repeat</button>`:''}</td></tr>`).join('');
+  return `<div class="row"><div class="grow"><h1>Quotes</h1><div class="sub">Your quote register</div></div>
+      <button class="btn btn-s" onclick="exportCSV()">Export to Excel</button><button class="btn btn-p" onclick="startNew()">+ New quote</button></div>
+    <div class="stats">
+      <div class="card stat"><div class="v">${inr(val)}</div><div class="l">Total quoted</div></div>
+      <div class="card stat"><div class="v">${open}</div><div class="l">Open quotes</div></div>
+      <div class="card stat"><div class="v">${won+lost?Math.round(won*100/(won+lost))+'%':'—'}</div><div class="l">Win rate</div></div>
+      <div class="card stat"><div class="v" style="color:var(--brand-ink)">${due.length}</div><div class="l">Follow-ups due</div></div>
+    </div>
+    ${due.length?`<div class="card" style="border-color:var(--brand-line)"><div class="b" style="margin-bottom:6px">Follow-ups due</div>
+      ${due.map(({x,i})=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--line)">
+        <div class="grow"><b>${esc(x.cust)}</b> · ${esc(x.part)} <span class="muted">· sent ${x.days} days ago · ${inr(x.amt)}</span></div>
+        <button class="btn btn-wa btn-sm" onclick="remind(${i})">Remind on WhatsApp</button></div>`).join('')}</div>`:''}
+    <div class="chips">${fs.map(f=>`<span class="chip ${S.filter===f?'on':''}" onclick="setFilter('${f}')">${f}</span>`).join('')}</div>
+    <div class="card">${rows
+      ? `<table><tr><th>Quote no.</th><th>Date</th><th>Customer</th><th>Part</th><th class="r">Qty</th><th class="r">Rate</th><th class="r">Amount</th><th class="r">Status</th><th></th></tr>${rows}</table>`
+      : '<div class="muted">No quotes here.</div>'}</div>`;
+}
+
+function custForm(){
+  return `<details class="card"><summary>+ Add new customer</summary>
+    <div class="g3"><div><label class="f">Company name</label><input id="nc_name" type="text"></div>
+    <div><label class="f">WhatsApp number</label><input id="nc_phone" type="tel" inputmode="numeric"></div>
+    <div><label class="f">City</label><input id="nc_city" type="text"></div></div>
+    <button class="btn btn-p" style="margin-top:14px" onclick="addCust()">Save customer</button></details>`;
+}
+function custCards(selectable){
+  return S.customers.map((c,i)=>`
+    <div class="cust ${selectable&&S.draft.cust===i?'sel':''}" data-name="${esc(c.name.toLowerCase())}" onclick="${selectable?`pickCust(${i})`:`newFor(${i})`}">
+      <div class="av">${esc(initials(c.name))}</div>
+      <div class="grow"><div class="b">${esc(c.name)}</div><div class="muted">${esc(c.city)} · ${esc(c.phone||'no number')}</div></div>
+      ${selectable?'':'<span class="muted">New quote →</span>'}
+    </div>`).join('');
+}
+function scrCustomers(){
+  return `<h1>Customers</h1><div class="sub">Click a customer to start a quote</div>
+    <input type="search" placeholder="Search customers" onkeyup="filterCust(this.value)" style="margin-bottom:14px;max-width:360px">
+    ${custForm()}<div class="custgrid">${custCards(false)}</div>`;
+}
+
+function mhrTotal(){
+  const m=S.mhr, H=Math.max(1, m.hours*m.util/100);
+  const dep=m.price/(Math.max(1,m.years)*12)/H, power=m.kw*0.7*m.unit, lab=m.operator/H, oth=m.other/H, cons=m.cons;
+  return {dep,power,lab,oth,cons,total:dep+power+lab+oth+cons};
+}
+function mhrHTML(){
+  const r=mhrTotal();
+  return [['Machine cost (depreciation)',r.dep],['Electricity',r.power],['Gas and consumables',r.cons],['Operator',r.lab],['Rent and other',r.oth]]
+    .map(x=>`<div class="li"><span>${x[0]}</span><span>${inr(x[1])}/hr</span></div>`).join('')
+    +`<div class="li" style="border:0;font-weight:700;font-size:15px"><span>Cost per running hour</span><span style="color:var(--brand-ink)">${inr(r.total)}/hr</span></div>`;
+}
+function scrMachines(){
+  const R=S.rates;
+  return `<h1>Machines</h1><div class="sub">Your work centers. Price = setup minutes + cycle minutes × machine hour rate.</div>
+    <div class="card row" style="flex-wrap:wrap">
+      <div class="grow"><div class="b">Costing method</div><div class="muted">Machine time is more accurate. Simple ₹ rates suit very small shops.</div></div>
+      <span class="chip ${S.mode==='time'?'on':''}" onclick="setMode('time')">Machine time</span>
+      <span class="chip ${S.mode==='simple'?'on':''}" onclick="setMode('simple')">Simple ₹ rates</span></div>
+    <div class="g2" style="gap:0 16px;align-items:start">
+      <div>
+        <div class="card"><div class="b">Laser</div>${fld('Name','laser.name','wc',true)}
+          <div class="g2">${fld('Hour rate (₹/hr)','laser.rate','wc')}${fld('Setup per batch (min)','laser.setup','wc')}
+          ${fld('Pierce time (sec)','laser.pierceSec','wc')}${fld('Load / unload per part (min)','laser.handleMin','wc')}</div></div>
+        <div class="card"><div class="b">Cut speed for MS (metres per minute)</div>
+          <div class="muted">SS and aluminium use the cut speed factor in Rate card → Materials</div>
+          <div class="g3">${R.speeds.map((s,i)=>fld('From '+s[0]+' mm','speeds.'+i+'.1','rates')).join('')}</div></div>
+      </div>
+      <div>
+        <div class="card"><div class="b">Press brake</div>${fld('Name','brake.name','wc',true)}
+          <div class="g2">${fld('Hour rate (₹/hr)','brake.rate','wc')}${fld('Seconds per bend','brake.secPerBend','wc')}
+          ${fld('Setup, first bend (min)','brake.setupFirst','wc')}${fld('Setup, each extra bend (min)','brake.setupExtra','wc')}</div></div>
+        <div class="card"><div class="b">Welding</div>${fld('Name','weld.name','wc',true)}
+          <div class="g3">${fld('Hour rate (₹/hr)','weld.rate','wc')}${fld('Setup (min)','weld.setup','wc')}${fld('Weld cm per minute','weld.cmPerMin','wc')}</div></div>
+        <div class="card"><div class="b">Machine hour rate calculator</div><div class="muted">What one running hour really costs you</div>
+          <div class="g2">${fld('Machine price (₹)','price','mhr')}${fld('Life (years)','years','mhr')}${fld('Power load (kW)','kw','mhr')}
+          ${fld('Electricity (₹/unit)','unit','mhr')}${fld('Gas and consumables (₹/hr)','cons','mhr')}${fld('Operator salary (₹/month)','operator','mhr')}
+          ${fld('Rent and other (₹/month)','other','mhr')}${fld('Working hours / month','hours','mhr')}${fld('Utilisation (%)','util','mhr')}</div>
+          <div id="mhrOut" style="margin-top:12px"></div>
+          <div class="row" style="margin-top:12px"><select id="mhrTarget" style="width:auto">
+            <option value="laser">Laser</option><option value="brake">Press brake</option><option value="weld">Welding</option></select>
+            <button class="btn btn-p" onclick="applyMHR()">Use this rate</button></div></div>
+      </div>
+    </div>`;
+}
+
+function scrRates(){
+  const R=S.rates;
+  return `<h1>Rate card</h1><div class="sub">Your prices and rules. The AI never changes these.</div>
+    <div class="g2" style="gap:0 16px;align-items:start">
+      <div>
+        <div class="card"><div class="b">Shop</div>${fld('Shop name','name','shop',true)}
+          <div class="g2">${fld('Phone','phone','shop',true)}${fld('GSTIN','gstin','shop',true)}
+          ${fld('UPI ID for advance','upi','shop',true)}${fld('Advance (%)','advPct','shop')}</div></div>
+        <div class="card"><div class="b">Pricing rules</div>
+          <div class="g2">${fld('Minimum order value (₹)','minOrder','rates')}${fld('Minimum markup (%)','minMargin','rates')}</div>
+          <div class="muted" style="margin-top:8px">Small jobs are charged at least the minimum order value. You get a warning when markup drops below your minimum.</div></div>
+        <div class="card"><div class="b">Simple mode rates</div><div class="muted">Used only when the costing method is "Simple ₹ rates" (Machines screen)</div>
+          <div class="g2">${fld('Laser ₹ per metre','laserPerM','rates')}${fld('Laser ₹ per pierce','perPierce','rates')}
+          ${fld('₹ per bend','perBend','rates')}${fld('Shop hour rate for setup (₹/hr)','shopHr','rates')}${fld('Welding ₹ per cm','weldPerCm','rates')}</div></div>
+      </div>
+      <div>
+        <div class="card"><div class="b">Materials</div>
+          ${R.materials.map((m,i)=>`<div class="g3">${fld(esc(m.name)+' ₹/kg','materials.'+i+'.rate','rates')}${fld('Density','materials.'+i+'.density','rates')}${fld('Cut speed factor','materials.'+i+'.cutFactor','rates')}</div>`).join('')}
+          ${fld('Scrap / wastage (%)','scrap','rates')}
+          <div class="row" style="margin-top:14px"><input id="bulk" type="number" step="any" placeholder="+2 or -1.5" style="max-width:160px">
+            <button class="btn btn-s" onclick="applyBulk()">Change all ₹/kg</button></div>
+          <div class="muted" style="margin-top:6px">Steel price moved? Update every material rate in one go.</div></div>
+        <div class="card"><div class="b">Outside vendors</div>${fld('Powder coating ₹ per m²','powderPerM2','rates')}</div>
+      </div>
+    </div>`;
+}
+
+/* ===== new quote wizard ===== */
+const TITLES=['Customer','Part & material','Operations','Quantities & terms','Review price','Send quote'];
+const FROMTXT={mail:'Pre-filled by AI from email.', wa:'Pre-filled by AI from WhatsApp.', drawing:'Pre-filled by AI from your drawing (demo).', voice:'Filled from your spoken or typed description.'};
+const OPS=[
+  ['laser','Laser cutting',[['Cut length (m)','laser.cut'],['Holes / cut-outs','laser.holes']]],
+  ['bend','Bending',[['No. of bends','bend.n']]],
+  ['weld','Welding',[['Weld length (cm)','weld.cm']]],
+  ['powder','Powder coating',[['Area per piece (m²)','powder.area']]],
+  ['other','Other / bought-out',[['₹ per piece','other.amt']]]
+];
+const STEPS=[
+  ()=>`<div class="card"><input type="search" placeholder="Search customers" onkeyup="filterCust(this.value)" style="margin-bottom:12px">
+       <div class="custgrid">${custCards(true)}</div></div>${custForm()}`,
+  ()=>{const d=S.draft, fl=d.flags.includes('mat');
+       return `<div class="card"><div class="b">Speak or type the part</div>
+         <div class="muted">Example: MS 3 mm, 500 by 300, 4 bends, 4 holes, 50 pieces, powder coat</div>
+         <div class="row" style="margin-top:10px;flex-wrap:wrap">
+           <input id="vtext" type="text" value="${esc(S.lastSpec)}" placeholder="MS 3 mm 500 by 300 4 bends 50 pieces" style="flex:1;min-width:240px">
+           <select id="vlang" style="width:120px"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option></select>
+           <button class="btn btn-s" id="micBtn" onclick="startVoice()">● Speak</button>
+           <button class="btn btn-p" onclick="applySpec()">Fill fields</button></div></div>
+       ${S.reading?`<div class="card"><div class="b">AI is reading ${esc(S.reading)}…</div>
+         <div class="muted">Finding material, thickness, size, cut length and bends</div><div class="bar"><i></i></div></div>`:''}
+       <div class="card">
+         <div class="g2">${fld('Part name','part','draft',true)}
+           <div><label class="f">Drawing (PDF, DXF, STEP or photo)</label>
+           <input type="file" accept=".pdf,.dxf,.dwg,.step,.stp,image/*" onchange="aiRead(this)"></div></div>
+         <div class="muted" style="margin-top:6px">${d.file?'Attached: '+esc(d.file):'Upload any drawing to see AI fill the fields below (demo).'}</div>
+         <div class="g2"><div class="fld${fl?' flag':''}"><label class="f">Material</label>
+           <select data-k="mat" data-o="draft" data-num>${S.rates.materials.map((m,i)=>`<option value="${i}" ${i==d.mat?'selected':''}>${esc(m.name)} — ₹${m.rate}/kg</option>`).join('')}</select>
+           ${fl?'<div class="flagnote">⚠ AI read this — please confirm</div>':''}</div>
+           ${fld('Quantity (pcs)','qty')}</div>
+         <div class="g4">${fld('Thickness (mm)','t')}${fld('Length (mm)','L')}${fld('Width (mm)','W')}
+           <div><label class="f">Blank weight</label><input id="wt" disabled></div></div>
+       </div>
+       ${d.assume.length?`<div class="card"><div class="b" style="margin-bottom:6px">What the AI assumed</div>
+         <table><tr><th>Value</th><th>Source</th></tr>${d.assume.map(a=>`<tr><td>${esc(a[0])}</td><td class="muted">${esc(a[1])}</td></tr>`).join('')}</table></div>`:''}`;},
+  ()=>{const d=S.draft, c=calc(d.qty);
+       return OPS.map(([k,name,fs])=>`
+       <div class="op ${d[k].on?'on':''}">
+         <div class="op-h" onclick="toggleOp('${k}')"><div><div class="b">${name}</div>
+           <div class="muted" id="opc-${k}">${opInfo(k,c,d.qty)}</div></div><div class="sw"></div></div>
+         ${d[k].on?`<div class="op-b"><div class="g2">${fs.map(f=>fld(f[0],f[1])).join('')}</div></div>`:''}
+       </div>`).join('')
+       +`<div class="muted">${S.mode==='time'?'Machine-time costing: setup and cycle minutes come from your Machines screen.':'Simple costing: ₹ rates from your Rate card.'}</div>`;},
+  ()=>`<div class="card"><div class="b">Quantity breaks</div>
+         <div class="g4">${[0,1,2,3].map(i=>fld('Break '+(i+1)+' (pcs)','breaks.'+i)).join('')}</div>
+         <div class="g4">${fld('Quoted quantity','qty')}${fld('Transport (₹, whole order)','transport')}${fld('Markup (%)','markup')}${fld('GST (%)','gst')}</div></div>
+       <div class="card"><div class="b">Terms</div>
+         <div class="g3">${fld('Payment terms','terms','draft',true)}${fld('Delivery (empty = auto estimate)','delivery','draft',true)}${fld('Validity (days)','validity')}</div></div>`,
+  ()=>{const d=S.draft, t=totals(), c=t.c, q=d.qty, w=guards(c), adv=Math.round(t.grand*S.shop.advPct/100);
+       return `${w.map(x=>`<div class="warnbox">⚠ ${x}</div>`).join('')}
+       <div class="card"><div class="b" style="margin-bottom:6px">Routing and cost per piece</div><table>
+         <tr><th>Operation</th><th>Work center</th><th class="r">Setup min / batch</th><th class="r">Cycle min / pc</th><th class="r">₹ / pc</th></tr>
+         <tr><td>Material<div class="muted">${c.kg.toFixed(2)} kg × ₹${c.m.rate}/kg + ${S.rates.scrap}% scrap</div></td><td class="muted">${esc(c.m.name)}</td><td class="r">—</td><td class="r">—</td><td class="r">${inr2(c.mat)}</td></tr>
+         ${c.ops.map(o=>`<tr><td>${o.name}</td><td class="muted">${esc(o.wc)}</td><td class="r">${o.setupMin?Math.round(o.setupMin):'—'}</td><td class="r">${o.cycleMin!=null?o.cycleMin.toFixed(2):'—'}</td><td class="r">${inr2(o.run+o.setup/q)}</td></tr>`).join('')}
+         <tr><td>Transport<div class="muted">₹${d.transport} shared over ${q} pcs</div></td><td></td><td class="r">—</td><td class="r">—</td><td class="r">${inr2(c.transPc)}</td></tr>
+         <tr><td class="b">Total cost</td><td></td><td></td><td></td><td class="r b">${inr2(c.per)}</td></tr>
+         <tr><td>Markup ${d.markup}%${c.minApplied?' (minimum order applied)':''}</td><td></td><td></td><td></td><td class="r">${inr2(c.price-c.per)}</td></tr>
+         <tr class="tot"><td>Price per piece</td><td></td><td></td><td></td><td class="r" style="color:var(--brand-ink)">${inr(c.price)}</td></tr></table></div>
+       <div class="g2" style="gap:0 14px;align-items:start">
+         <div class="card"><table><tr><th>Qty</th><th class="r">Price/pc</th><th class="r">Total</th><th class="r">Lead time</th></tr>
+           ${d.breaks.filter(x=>x>0).map(x=>{const b=calc(x);return `<tr><td>${x}</td><td class="r b">${inr(b.price)}</td><td class="r">${inr(b.price*x)}</td><td class="r muted">${lead(x)} days</td></tr>`;}).join('')}</table>
+           <div class="muted" style="margin-top:10px">Setup and transport spread over more pieces, so bigger quantities get a lower price.</div></div>
+         <div class="card"><table>
+           <tr><td>Subtotal (${q} × ${inr(c.price)})</td><td class="r">${inr(t.sub)}</td></tr>
+           <tr><td>GST ${d.gst}%</td><td class="r">${inr(t.gst)}</td></tr>
+           <tr class="tot"><td>Grand total</td><td class="r">${inr(t.grand)}</td></tr>
+           <tr><td>Advance ${S.shop.advPct}%</td><td class="r">${inr(adv)}</td></tr></table>
+           <div class="muted" style="margin-top:6px">Rupees ${words(t.grand)} only</div></div>
+       </div>`;},
+  ()=>{const d=S.draft, t=totals(), c=t.c, cu=S.customers[d.cust]||{name:'—',city:''}, adv=Math.round(t.grand*S.shop.advPct/100);
+       const ops=[d.laser.on&&'laser cutting',d.bend.on&&`bending (${d.bend.n})`,d.weld.on&&'welding',d.powder.on&&'powder coating'].filter(Boolean).join(', ');
+       return `<div class="paper">
+         <div class="qp-h"><div><div class="qp-shop">${esc(S.shop.name)}</div><div class="pm">${esc(S.shop.phone)} · ${esc(S.shop.gstin)}</div></div>
+           <div style="text-align:right"><div style="color:#C23D00;font-weight:700;letter-spacing:.5px">QUOTATION</div><div>${qno()}</div><div class="pm">${new Date().toLocaleDateString('en-IN')}</div></div></div>
+         <div><b>To:</b> ${esc(cu.name)}, ${esc(cu.city)}</div>
+         <div style="margin:6px 0 12px"><b>Part:</b> ${esc(d.part||'—')} · ${esc(c.m.name)}, ${d.t} mm, ${d.L} × ${d.W} mm${ops?' · '+ops:''}</div>
+         <table><tr><th>Quantity</th><th style="text-align:right">Rate / pc</th><th style="text-align:right">Amount</th><th style="text-align:right">Delivery</th></tr>
+           ${d.breaks.filter(x=>x>0).map(x=>{const b=calc(x);return `<tr><td>${x} pcs</td><td style="text-align:right">${inr(b.price)}</td><td style="text-align:right">${inr(b.price*x)}</td><td style="text-align:right">${lead(x)} days</td></tr>`;}).join('')}</table>
+         <table style="margin-top:12px"><tr><td>Selected: ${d.qty} pcs × ${inr(c.price)}</td><td style="text-align:right">${inr(t.sub)}</td></tr>
+           <tr><td>GST ${d.gst}%</td><td style="text-align:right">${inr(t.gst)}</td></tr>
+           <tr class="tot"><td>Total</td><td style="text-align:right">${inr(t.grand)}</td></tr></table>
+         <div class="pm">Rupees ${words(t.grand)} only</div>
+         <div style="margin-top:14px"><b>Terms:</b> ${esc(d.terms)}. Delivery ${esc(deliveryText())}. Valid for ${d.validity} days.</div>
+         ${S.shop.upi?`<div style="display:flex;gap:14px;align-items:center;margin-top:14px;border:1px solid #E5E5E5;border-radius:8px;padding:10px">
+           <div id="qr"></div><div><b>Advance ${S.shop.advPct}%: ${inr(adv)}</b><div class="pm">Scan with any UPI app, or pay to ${esc(S.shop.upi)}</div></div></div>`:''}
+         <div style="margin-top:28px;text-align:right">For ${esc(S.shop.name)}<br><span class="pm">Authorised signatory</span></div>
+         <div class="made">Made with MANUFASTURERS</div></div>
+       <div class="row noprint" style="flex-wrap:wrap">
+         <button class="btn btn-wa" onclick="shareWA()">Share on WhatsApp</button>
+         <button class="btn btn-s" onclick="window.print()">Download PDF</button>
+         <button class="btn btn-s" onclick="openBuyer()">Preview customer page</button>
+         <button class="btn btn-s" onclick="saveQuote('Draft')">Save as draft</button></div>`;}
+];
+function scrNew(){
+  const d=S.draft, s=S.step;
+  return `<div class="noprint">
+      <div class="muted">${qno()}</div><h1>New quote</h1><div class="sub">Step ${s} of 6 · ${TITLES[s-1]}</div>
+      <div class="steps">${TITLES.map((t,i)=>`<button class="step ${i<s?'on':''} ${i===s-1?'cur':''}" onclick="jump(${i+1})"><i></i>${i+1}. ${t}</button>`).join('')}</div>
+      ${d.repeatOf?`<div class="banner">Repeat of ${esc(d.repeatOf)}. Change the quantity and send.</div>`:''}
+      ${d.from?`<div class="banner">${FROMTXT[d.from]} <b>Orange-outlined fields need your check.</b></div>`:''}
+    </div>
+    <div class="wiz">
+      <div>${STEPS[s-1]()}
+        <div class="row noprint" style="margin-top:8px">
+          ${s>1?'<button class="btn btn-s" onclick="back()">← Back</button>':''}<div class="grow"></div>
+          ${s<6?'<button class="btn btn-p" onclick="next()">Next →</button>':'<button class="btn btn-p" onclick="saveQuote(\'Sent\')">Mark as sent</button>'}
+        </div>
+      </div>
+      <div class="panel noprint" id="panel"></div>
+    </div>`;
+}
+function panelHTML(){
+  const d=S.draft, t=totals(), c=t.c, cu=S.customers[d.cust], q=d.qty, w=guards(c);
+  const li=[['Material',c.mat], ...c.ops.map(o=>[o.name,o.run+o.setup/q]), ['Transport share',c.transPc]].filter(x=>x[1]>0);
+  const hist=cu?S.quotes.filter(x=>x.cust===cu.name).slice(0,3):[];
+  const adv=Math.round(t.grand*S.shop.advPct/100);
+  return `<div class="card"><div class="row"><div class="muted grow">Live price</div><span class="tag t-Draft">${S.mode==='time'?'Machine time':'Simple rates'}</span></div>
+    <div class="price">${inr(c.price)} <span style="font-size:15px;color:var(--muted)">/ pc</span></div>
+    <div class="muted" style="margin:4px 0 12px">${cu?esc(cu.name)+' · ':''}${q} pcs · ${esc(d.part||'Unnamed part')}</div>
+    ${li.map(x=>`<div class="li"><span>${x[0]}</span><span>${inr2(x[1])}</span></div>`).join('')}
+    <div class="li b"><span>Cost / pc</span><span>${inr2(c.per)}</span></div>
+    <div class="li"><span>Markup ${d.markup}%</span><span>${inr2(c.price-c.per)}</span></div>
+    <div class="li" style="margin-top:10px"><span>Subtotal</span><span>${inr(t.sub)}</span></div>
+    <div class="li"><span>GST ${d.gst}%</span><span>${inr(t.gst)}</span></div>
+    <div class="li" style="font-weight:700;font-size:15px"><span>Total</span><span>${inr(t.grand)}</span></div>
+    <div class="li"><span>Advance ${S.shop.advPct}%</span><span>${inr(adv)}</span></div>
+    <div class="li"><span>Lead time</span><span>${esc(deliveryText())}</span></div>
+    <div class="li" style="border:0"><span>Profit on order</span><span class="b">${inr(t.profit)}</span></div>
+    ${w.map(x=>`<div class="warnbox" style="margin:8px 0 0">⚠ ${x}</div>`).join('')}</div>
+    ${hist.length?`<div class="card"><div class="b" style="margin-bottom:6px">History with ${esc(cu.name)}</div>
+      ${hist.map(h=>`<div class="li"><span>${esc(h.part)}<br><span class="muted">${esc(h.no)} · ${esc(h.date)}</span></span>
+        <span style="text-align:right">${h.pc?inr(h.pc)+'/pc':''}<br><span class="tag t-${h.status}">${h.status}</span></span></div>`).join('')}</div>`:''}`;
+}
+
+function scrBuyer(){
+  const d=S.draft, cu=S.customers[d.cust]||{name:'Customer'}, m=calc(d.qty).m;
+  const br=[...new Set([...d.breaks.filter(x=>x>0), d.qty])].sort((a,b)=>a-b);
+  return `<div class="row noprint"><button class="btn btn-s" onclick="go('new')">← Back to quote</button>
+      <span class="muted">This is what your customer sees when they open the quote link (demo).</span></div>
+    <div class="card" style="max-width:720px;margin-top:14px">
+      <div class="row"><div class="grow"><div class="qp-shop">${esc(S.shop.name)}</div><div class="muted">Quotation ${qno()} · for ${esc(cu.name)}</div></div>
+        <span class="tag t-Sent">Valid ${d.validity} days</span></div>
+      <div class="muted" style="margin:14px 0">${esc(d.part||'Part')} · ${esc(m.name)}, ${d.t} mm, ${d.L} × ${d.W} mm</div>
+      <div class="b" style="margin-bottom:8px">Choose quantity</div>
+      ${br.map(x=>{const c=calc(x);return `<div class="cust ${x===S.buyQty?'sel':''}" style="margin-bottom:8px" onclick="S.buyQty=${x};render()">
+        <div class="grow"><div class="b">${x} pcs</div><div class="muted">${inr(c.price)} / pc · about ${lead(x)} working days</div></div>
+        <div class="amt">${inr(Math.round(c.price*x*(1+d.gst/100)))}</div></div>`;}).join('')}
+      <div class="g2"><div><label class="f">Your PO number</label><input id="po" type="text" placeholder="PO-2026-118"></div>
+        <div><label class="f">Attach PO (optional)</label><input type="file"></div></div>
+      <button class="btn btn-p" style="margin-top:16px;width:100%" onclick="buyerAccept()">Accept quote</button>
+      <div class="muted" style="margin-top:10px;text-align:center">Prices include GST ${d.gst}% · ${esc(d.terms)}</div>
+    </div>`;
+}
+
+/* ===== render ===== */
+const SCREENS={inbox:scrInbox, quotes:scrQuotes, new:scrNew, customers:scrCustomers, machines:scrMachines, rates:scrRates, buyer:scrBuyer};
+function renderAside(){
+  const items=[['inbox','RFQ inbox'],['quotes','Quotes'],['customers','Customers'],['machines','Machines'],['rates','Rate card']];
+  $('#aside').innerHTML=`<div class="brand">${LOGO}<span class="wm">MANU<b>FAST</b>URERS</span></div>
+    <button class="btn btn-p newbtn" onclick="startNew()">+ New quote</button>
+    ${items.map(([k,l])=>`<button class="nav ${S.screen===k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${l}${k==='inbox'&&S.inbox.length?`<span class="cnt">${S.inbox.length}</span>`:''}</button>`).join('')}
+    <div class="aside-foot muted">Demo version. Prices use sample rates.</div>`;
+}
+function render(){
+  renderAside();
+  $('#topTitle').textContent=S.shop.name;
+  $('#topSub').textContent=S.shop.gstin;
+  $('#main').innerHTML=SCREENS[S.screen]();
+  bind(); updateLive(); drawQR();
+}
+function bind(){
+  document.querySelectorAll('[data-k]').forEach(el=>{
+    el.oninput=()=>{
+      const o=objFor(el.dataset.o);
+      const v=('num' in el.dataset)?(parseFloat(el.value)||0):el.value;
+      setPath(o,el.dataset.k,v);
+      if(o===S.draft && S.draft.flags.includes(el.dataset.k)){
+        S.draft.flags=S.draft.flags.filter(f=>f!==el.dataset.k);
+        const w=el.closest('.fld'); if(w){ w.classList.remove('flag'); w.querySelector('.flagnote')?.remove(); }
+      }
+      if(o===S.shop){ $('#topTitle').textContent=S.shop.name; $('#topSub').textContent=S.shop.gstin; }
+      updateLive();
+    };
+  });
+}
+function updateLive(){
+  if(S.screen==='machines'){ const o=$('#mhrOut'); if(o) o.innerHTML=mhrHTML(); return; }
+  if(S.screen!=='new') return;
+  const d=S.draft, c=calc(d.qty);
+  const p=$('#panel'); if(p) p.innerHTML=panelHTML();
+  const wt=$('#wt'); if(wt) wt.value=c.kg.toFixed(3)+' kg';
+  OPS.forEach(([k])=>{const e=$('#opc-'+k); if(e) e.innerHTML=opInfo(k,c,d.qty);});
+}
+function drawQR(){
+  const el=$('#qr'); if(!el) return;
+  if(!window.QRCode){ el.style.display='none'; return; }
+  const t=totals(), adv=Math.round(t.grand*S.shop.advPct/100);
+  const pa=String(S.shop.upi).replace(/[^a-zA-Z0-9.@_-]/g,'');
+  const link=`upi://pay?pa=${pa}&pn=${encodeURIComponent(S.shop.name)}&am=${adv}&cu=INR&tn=${encodeURIComponent(qno())}`;
+  el.innerHTML=''; new QRCode(el,{text:link,width:96,height:96,colorDark:'#000000',colorLight:'#ffffff'});
+}
+
+/* ===== actions ===== */
+function go(s){ S.screen=s; render(); window.scrollTo(0,0); }
+function startNew(){ S.draft=blankDraft(); S.step=1; S.lastSpec=''; go('new'); }
+function next(){ if(S.step===1&&S.draft.cust===null){toast('Pick or add a customer');return;} S.step++; render(); window.scrollTo(0,0); }
+function back(){ S.step--; render(); window.scrollTo(0,0); }
+function jump(n){ if(n>1&&S.draft.cust===null){toast('Pick or add a customer first');return;} S.step=n; render(); }
+function setFilter(f){ S.filter=f; render(); }
+function setStatus(i,v){ S.quotes[i].status=v; render(); }
+function setMode(m){ S.mode=m; render(); toast(m==='time'?'Costing by machine time':'Costing by simple ₹ rates'); }
+function toggleOp(k){ S.draft[k].on=!S.draft[k].on; render(); }
+function pickCust(i){ S.draft.cust=i; render(); }
+function filterCust(q){ q=q.toLowerCase(); document.querySelectorAll('.cust').forEach(e=>e.style.display=e.dataset.name.includes(q)?'':'none'); }
+function newFor(i){ S.draft=blankDraft(); S.draft.cust=i; S.step=2; go('new'); }
+function openRFQ(i){
+  const r=S.inbox[i], d=blankDraft();
+  Object.assign(d, deep(r.x));
+  d.cust=r.cust; d.flags=[...r.flags]; d.from=r.src; d.rfq=i; d.assume=deep(r.assume||[]);
+  S.draft=d; S.step=2; go('new');
+}
+function repeatQuote(i){
+  const q=S.quotes[i]; if(!q.d) return;
+  const d=blankDraft(); Object.assign(d, deep(q.d));
+  const ci=S.customers.findIndex(c=>c.name===q.cust); d.cust=ci>=0?ci:null; d.repeatOf=q.no;
+  S.draft=d; S.step=4; go('new'); toast(`Copied ${q.no}. Change the quantity and send.`);
+}
+function aiRead(inp){
+  const f=inp.files&&inp.files[0]; if(!f) return;
+  S.reading=f.name; render();
+  setTimeout(()=>{
+    Object.assign(S.draft,{
+      part:f.name.replace(/\.[^.]+$/,'').slice(0,40), mat:0, t:2, L:600, W:400,
+      laser:{on:true,cut:2.4,holes:6}, bend:{on:true,n:2}, powder:{on:true,area:0.48},
+      flags:['t','laser.cut','bend.n'], from:'drawing', file:f.name,
+      assume:[['Material: MS','Drawing title block'],['Thickness: 2 mm','Title block. Please confirm'],['Cut length: 2.4 m','Outline plus 6 holes'],['2 bends','Bend lines on drawing. Please confirm'],['Powder coat','Note on drawing']]
+    });
+    S.reading=null; render();
+    toast('AI filled the part details. Check the orange-outlined fields.');
+  },1800);
+}
+function parseSpec(s){
+  const t=' '+s.toLowerCase().replace(/,/g,' ')+' ', r={};
+  if(/\b(ss|stainless)\b|एसएस/.test(t)) r.mat=1;
+  else if(/alu|एल्युमिनियम/.test(t)) r.mat=2;
+  else if(/\bgi\b|galvan|जीआई/.test(t)) r.mat=3;
+  else if(/\b(ms|mild)\b|एमएस/.test(t)) r.mat=0;
+  const mms=[...t.matchAll(/(\d+(?:\.\d+)?)\s*(?:mm|एमएम|मिमी)/g)].map(x=>+x[1]).filter(v=>v>0&&v<=25);
+  if(mms.length) r.t=Math.min(...mms);
+  let m;
+  if((m=t.match(/(\d+(?:\.\d+)?)\s*(?:mm)?\s*(?:by|x|×|\*|into|बाय)\s*(\d+(?:\.\d+)?)/))){ r.L=+m[1]; r.W=+m[2]; }
+  if((m=t.match(/(\d+)\s*(?:bends?|बेंड)/))) r.bend=+m[1];
+  if((m=t.match(/(\d+)\s*(?:holes?|होल)/))) r.holes=+m[1];
+  if((m=t.match(/(\d+(?:\.\d+)?)\s*(?:m|meters?|metres?|मीटर)\s*(?:cut|cutting|कटिंग)/))) r.cut=+m[1];
+  if((m=t.match(/(\d+)\s*(?:pcs|pieces?|nos|numbers|पीस|नग)/)) || (m=t.match(/(?:qty|quantity)\s*(\d+)/))) r.qty=+m[1];
+  if(/powder|coat|पाउडर/.test(t)) r.powder=true;
+  return r;
+}
+function applySpec(){
+  const inp=$('#vtext'); const text=inp?inp.value:''; S.lastSpec=text;
+  if(!text.trim()){ toast('Type or speak the part first'); return; }
+  const r=parseSpec(text), d=S.draft, flags=[], assume=[];
+  if('mat' in r){ d.mat=r.mat; flags.push('mat'); assume.push(['Material: '+S.rates.materials[r.mat].name,'Your description']); }
+  if(r.t){ d.t=r.t; flags.push('t'); assume.push(['Thickness: '+r.t+' mm','Your description']); }
+  if(r.L){ d.L=r.L; d.W=r.W; flags.push('L','W'); assume.push([`Size: ${r.L} × ${r.W} mm`,'Your description']); }
+  if(r.holes!=null){ d.laser.on=true; d.laser.holes=r.holes; flags.push('laser.holes'); }
+  if(r.cut){ d.laser.on=true; d.laser.cut=r.cut; flags.push('laser.cut'); }
+  else if(r.L){ d.laser.on=true; d.laser.cut=+((2*(r.L+r.W))/1000).toFixed(2); flags.push('laser.cut'); assume.push([`Cut length: ${d.laser.cut} m`,'Estimated from outline. Holes and cut-outs not included']); }
+  if(r.bend!=null){ d.bend={on:r.bend>0,n:r.bend}; flags.push('bend.n'); }
+  if(r.qty){ d.qty=r.qty; flags.push('qty'); }
+  if(r.powder){ d.powder.on=true; if(d.L&&d.W){ d.powder.area=+((2*d.L*d.W)/1e6).toFixed(2); assume.push([`Coating area: ${d.powder.area} m²`,'Both sides of the blank']); } flags.push('powder.area'); }
+  if(!flags.length){ toast('Could not understand. Try: MS 3 mm 500 by 300 4 bends 50 pieces'); return; }
+  d.flags=flags; d.from='voice'; d.assume=assume; render();
+  toast(`Filled ${flags.length} fields. Check them before sending.`);
+}
+function startVoice(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){ toast('Voice input works in Google Chrome. You can type instead.'); return; }
+  const rec=new SR(); rec.lang=$('#vlang').value; rec.interimResults=false; rec.maxAlternatives=1;
+  const b=$('#micBtn'); b.textContent='Listening…';
+  rec.onresult=e=>{ const v=$('#vtext'); if(v) v.value=e.results[0][0].transcript; applySpec(); };
+  rec.onerror=()=>toast('Could not hear clearly. Try again or type it.');
+  rec.onend=()=>{ const bb=$('#micBtn'); if(bb) bb.textContent='● Speak'; };
+  try{ rec.start(); }catch(e){ toast('Microphone not available here.'); b.textContent='● Speak'; }
+}
+function addCust(){
+  const name=$('#nc_name').value.trim(); if(!name){toast('Enter a company name');return;}
+  S.customers.push({name, city:$('#nc_city').value.trim()||'—', phone:$('#nc_phone').value.replace(/\D/g,'')});
+  if(S.screen==='new') S.draft.cust=S.customers.length-1;
+  render(); toast('Customer added');
+}
+function applyBulk(){
+  const v=parseFloat($('#bulk').value); if(!v){toast('Enter an amount like +2 or -1.5');return;}
+  S.rates.materials.forEach(m=>m.rate=Math.max(0,+(m.rate+v).toFixed(2)));
+  render(); toast(`All material rates changed by ₹${v}/kg`);
+}
+function applyMHR(){
+  const tg=$('#mhrTarget').value; S.wc[tg].rate=Math.round(mhrTotal().total);
+  render(); toast(`${S.wc[tg].name}: rate set to ${inr(S.wc[tg].rate)}/hr`);
+}
+function shareWA(){
+  const d=S.draft, c=S.customers[d.cust], t=totals(), adv=Math.round(t.grand*S.shop.advPct/100);
+  if(!c||!c.phone){toast('Customer has no WhatsApp number');return;}
+  const msg=`Dear ${c.name},\nPlease find our quotation ${qno()} for ${d.part||'your part'}.\n`+
+    `Qty ${d.qty}: ${inr(t.c.price)}/pc + GST ${d.gst}%\nTotal: ${inr(t.grand)} incl. GST\n`+
+    `Delivery: ${deliveryText()}. Valid ${d.validity} days.\n`+
+    (S.shop.upi?`Advance ${S.shop.advPct}%: ${inr(adv)} via UPI to ${S.shop.upi}\n`:'')+
+    `\n– ${S.shop.name}, ${S.shop.phone}`;
+  window.open('https://wa.me/91'+c.phone.slice(-10)+'?text='+encodeURIComponent(msg),'_blank');
+}
+function remind(i){
+  const q=S.quotes[i], c=S.customers.find(x=>x.name===q.cust);
+  if(!c||!c.phone){toast('No WhatsApp number for this customer');return;}
+  const msg=`Dear ${q.cust},\nFollowing up on our quotation ${q.no} for ${q.part}${q.pc?` at ${inr(q.pc)}/pc`:''}.\n`+
+    `Shall we go ahead? We can start as soon as you confirm.\n\n– ${S.shop.name}, ${S.shop.phone}`;
+  window.open('https://wa.me/91'+c.phone.slice(-10)+'?text='+encodeURIComponent(msg),'_blank');
+  q.status='Follow-up'; q.days=0; render(); toast('Reminder opened in WhatsApp');
+}
+function exportCSV(){
+  const rows=[['Quote no','Date','Customer','Part','Qty','Rate per pc','Amount incl GST','Status','PO']]
+    .concat(S.quotes.map(q=>[q.no,q.date,q.cust,q.part,q.qty||'',q.pc||'',q.amt,q.status,q.po||'']));
+  const cell=v=>{let s=String(v); if(/^[=+\-@]/.test(s)) s="'"+s; return '"'+s.replace(/"/g,'""')+'"';};
+  const csv=rows.map(r=>r.map(cell).join(',')).join('\n');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv'}));
+  a.download='quotes.csv'; a.click(); toast('Exported quotes.csv. It opens in Excel.');
+}
+function openBuyer(){ if(S.draft.cust===null){toast('Pick a customer first');return;} S.buyQty=S.draft.qty; go('buyer'); }
+function buyerAccept(){ const po=(($('#po')||{}).value||'').trim(); S.draft.qty=S.buyQty; saveQuote('Won',po); }
+function saveQuote(status,po){
+  const d=S.draft;
+  if(d.cust===null){ toast('Pick a customer first'); S.step=1; go('new'); return; }
+  const t=totals();
+  const snap=deep({part:d.part,mat:d.mat,t:d.t,L:d.L,W:d.W,qty:d.qty,laser:d.laser,bend:d.bend,weld:d.weld,powder:d.powder,other:d.other,
+    breaks:d.breaks,transport:d.transport,markup:d.markup,gst:d.gst,terms:d.terms,delivery:d.delivery,validity:d.validity});
+  S.quotes.unshift({no:qno(), date:new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short'}), days:0,
+    cust:S.customers[d.cust].name, part:d.part||'Part', qty:d.qty, pc:t.c.price, amt:t.grand, status, po:po||'', d:snap});
+  if(d.rfq!==null) S.inbox.splice(d.rfq,1);
+  S.seq++; S.draft=blankDraft(); S.step=1; S.filter='All'; S.lastSpec='';
+  go('quotes');
+  toast(status==='Won'?'Customer accepted. Order created.':status==='Sent'?'Quote saved as sent':'Draft saved');
+}
+
+render();
+</script>
+</body>
+</html>
