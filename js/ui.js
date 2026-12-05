@@ -1,5 +1,6 @@
 /* ===== Manufasturers demo: screens + rendering =====
-   Every screen's HTML, the sidebar, live price panel, and render/bind. */
+   Every screen's HTML, the sidebar, live price panel, and render/bind.
+   v5: render() and bind() call saveState() so every change is saved. */
 
 /* ----- input fields ----- */
 const objFor = o => o==='rates'?S.rates : o==='shop'?S.shop : o==='wc'?S.wc : o==='mhr'?S.mhr : S.draft;
@@ -156,6 +157,7 @@ function scrRates(){
             <button class="btn btn-s" onclick="applyBulk()">Change all ₹/kg</button></div>
           <div class="muted" style="margin-top:6px">Steel price moved? Update every material rate in one go.</div></div>
         <div class="card"><div class="b">Outside vendors</div>${fld('Powder coating ₹ per m²','powderPerM2','rates')}</div>
+        <div class="card"><div class="b">Demo data</div><div class="muted">Everything you enter is saved in this browser on this device only.</div><button class="btn btn-s" style="margin-top:12px" onclick="resetDemo()">Reset to sample data</button></div>
       </div>
     </div>`;
 }
@@ -338,7 +340,7 @@ function render(){
   $('#topTitle').textContent=S.shop.name;
   $('#topSub').textContent=S.shop.gstin;
   $('#main').innerHTML=SCREENS[S.screen]();
-  bind(); updateLive(); drawQR();
+  bind(); updateLive(); drawQR(); saveState();
 }
 function bind(){
   document.querySelectorAll('[data-k]').forEach(el=>{
@@ -351,7 +353,7 @@ function bind(){
         const w=el.closest('.fld'); if(w){ w.classList.remove('flag'); w.querySelector('.flagnote')?.remove(); }
       }
       if(o===S.shop){ $('#topTitle').textContent=S.shop.name; $('#topSub').textContent=S.shop.gstin; }
-      updateLive();
+      updateLive(); saveState();
     };
   });
 }
