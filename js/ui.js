@@ -1,6 +1,7 @@
 /* ===== Manufasturers demo: screens + rendering =====
    Every screen's HTML, the sidebar, live price panel, and render/bind.
-   v6: part fields use data-o="part" (the part being edited); quote fields use data-o="draft". */
+   v6: part fields use data-o="part" (the part being edited); quote fields use data-o="draft".
+   v7: Step 2 shows the DXF preview card (dxfPreviewHTML comes from dxf.js). */
 
 /* ----- input fields ----- */
 const objFor = o => o==='rates'?S.rates : o==='shop'?S.shop : o==='wc'?S.wc : o==='mhr'?S.mhr : o==='part'?curPart() : S.draft;
@@ -171,7 +172,7 @@ function scrRates(){
 
 /* ----- new quote wizard ----- */
 const TITLES=['Customer','Parts & material','Operations','Quantities & terms','Review price','Send quote'];
-const FROMTXT={mail:'Pre-filled by AI from email.', wa:'Pre-filled by AI from WhatsApp.', drawing:'Pre-filled by AI from your drawing (demo).', voice:'Filled from your spoken or typed description.'};
+const FROMTXT={mail:'Pre-filled by AI from email.', wa:'Pre-filled by AI from WhatsApp.', drawing:'Pre-filled by AI from your drawing (demo).', voice:'Filled from your spoken or typed description.', dxf:'Measured from your DXF file.'};
 const OPS=[
   ['laser','Laser cutting',[['Cut length (m)','laser.cut'],['Holes / cut-outs','laser.holes']]],
   ['bend','Bending',[['No. of bends','bend.n']]],
@@ -209,21 +210,21 @@ const STEPS=[
            <select id="vlang" style="width:120px"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option></select>
            <button class="btn btn-s" id="micBtn" onclick="startVoice()">● Speak</button>
            <button class="btn btn-p" onclick="applySpec()">Fill fields</button></div></div>
-       ${S.reading?`<div class="card"><div class="b">AI is reading ${esc(S.reading)}…</div>
-         <div class="muted">Finding material, thickness, size, cut length and bends</div><div class="bar"><i></i></div></div>`:''}
+       ${S.reading?`<div class="card"><div class="b">Reading ${esc(S.reading)}…</div>
+         <div class="muted">Finding size, cut length, holes and bends</div><div class="bar"><i></i></div></div>`:''}
        <div class="card">
          <div class="g2">${fld('Part name','part','part',true)}
-           <div><label class="f">Drawing (PDF, DXF, STEP or photo)</label>
-           <input type="file" accept=".pdf,.dxf,.dwg,.step,.stp,image/*" onchange="aiRead(this)"></div></div>
-         <div class="muted" style="margin-top:6px">${p.file?'Attached: '+esc(p.file):'Upload any drawing to see AI fill the fields below (demo).'}</div>
+           <div><label class="f">Drawing (DXF, PDF, STEP or photo)</label>
+           <input type="file" accept=".dxf,.dwg,.pdf,.step,.stp,image/*" onchange="aiRead(this)"></div></div>
+         <div class="muted" style="margin-top:6px">${p.file?'Attached: '+esc(p.file):'Upload a DXF to measure size, cut length and holes for real. PDF, STEP or photo: AI reading is a demo.'}</div>${dxfPreviewHTML(p)}
          <div class="g2"><div class="fld${fl?' flag':''}"><label class="f">Material</label>
            <select data-k="mat" data-o="part" data-num>${S.rates.materials.map((m,i)=>`<option value="${i}" ${i==p.mat?'selected':''}>${esc(m.name)} — ₹${m.rate}/kg</option>`).join('')}</select>
-           ${fl?'<div class="flagnote">⚠ AI read this — please confirm</div>':''}</div>
+           ${fl?'<div class="flagnote">⚠ Please confirm</div>':''}</div>
            ${fld('Quantity (pcs)','qty')}</div>
          <div class="g4">${fld('Thickness (mm)','t')}${fld('Length (mm)','L')}${fld('Width (mm)','W')}
            <div><label class="f">Blank weight</label><input id="wt" disabled></div></div>
        </div>
-       ${p.assume.length?`<div class="card"><div class="b" style="margin-bottom:6px">What the AI assumed</div>
+       ${p.assume.length?`<div class="card"><div class="b" style="margin-bottom:6px">What was read, and from where</div>
          <table><tr><th>Value</th><th>Source</th></tr>${p.assume.map(a=>`<tr><td>${esc(a[0])}</td><td class="muted">${esc(a[1])}</td></tr>`).join('')}</table></div>`:''}`;},
   ()=>{const p=curPart(), c=calc(p,p.qty);
        return partTabs() + OPS.map(([k,name,fs])=>`

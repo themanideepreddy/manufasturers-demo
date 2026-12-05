@@ -1,5 +1,5 @@
 /* ===== Manufasturers demo: actions =====
-   Everything that happens on a click: navigation, parts, RFQ, voice, save, WhatsApp, CSV.
+   Everything that happens on a click: navigation, parts, RFQ, DXF/voice, save, WhatsApp, CSV.
    Loaded last. The final line starts the app. */
 
 /* ----- navigation ----- */
@@ -25,7 +25,7 @@ function addPart(){
 }
 function dupPart(){
   const d=S.draft, c=makePart(curPart());
-  c.part=(c.part||'Part')+' (copy)'; c.flags=[]; c.assume=[]; c.file=null; delete c.price;
+  c.part=(c.part||'Part')+' (copy)'; c.flags=[]; c.assume=[]; delete c.price;
   d.parts.push(c); d.active=d.parts.length-1; render(); toast('Part copied. Change what is different.');
 }
 function delPart(){
@@ -35,7 +35,7 @@ function delPart(){
   d.parts.splice(d.active,1); d.active=Math.min(d.active, d.parts.length-1); render(); toast('Part removed');
 }
 
-/* ----- RFQ inbox, repeat quote, fake AI drawing read ----- */
+/* ----- RFQ inbox, repeat quote ----- */
 function openRFQ(i){
   const r=S.inbox[i], d=blankDraft();
   d.parts=r.parts.map(makePart); d.active=0;
@@ -47,24 +47,57 @@ function repeatQuote(i){
   const q=S.quotes[i]; if(!q.d||!q.d.parts) return;
   const d=blankDraft(), {parts, ...rest}=deep(q.d);
   Object.assign(d, rest);
-  d.parts=parts.map(p=>{ const x=makePart(p); x.flags=[]; x.assume=[]; x.file=null; delete x.price; return x; });
+  d.parts=parts.map(p=>{ const x=makePart(p); x.flags=[]; x.assume=[]; x.file=null; x.dxf=null; delete x.price; return x; });
   d.active=0;
   const ci=S.customers.findIndex(c=>c.name===q.cust); d.cust=ci>=0?ci:null; d.repeatOf=q.no;
   S.draft=d; S.step=2; S.lastSpec=''; go('new'); toast(`Copied ${q.no}. Change the quantity and send.`);
 }
+
+/* ----- drawing upload: real DXF reading (v7), demo AI for everything else ----- */
 function aiRead(inp){
   const f=inp.files&&inp.files[0]; if(!f) return;
+  const ext=(f.name.split('.').pop()||'').toLowerCase();
+  if(ext==='dwg'){ toast('DWG cannot be read in the browser. In your CAD software use Save As → DXF, then upload that.'); inp.value=''; return; }
+  if(ext==='dxf'){ readDXFFile(f); return; }
   S.reading=f.name; render();
   setTimeout(()=>{
     Object.assign(curPart(),{
       part:f.name.replace(/\.[^.]+$/,'').slice(0,40), mat:0, t:2, L:600, W:400,
       laser:{on:true,cut:2.4,holes:6}, bend:{on:true,n:2}, powder:{on:true,area:0.48},
-      flags:['t','laser.cut','bend.n'], file:f.name,
+      flags:['t','laser.cut','bend.n'], file:f.name, dxf:null,
       assume:[['Material: MS','Drawing title block'],['Thickness: 2 mm','Title block. Please confirm'],['Cut length: 2.4 m','Outline plus 6 holes'],['2 bends','Bend lines on drawing. Please confirm'],['Powder coat','Note on drawing']]
     });
     S.draft.from='drawing'; S.reading=null; render();
-    toast('AI filled the part details. Check the orange-outlined fields.');
+    toast('AI filled the part details (demo). Check the orange-outlined fields.');
   },1800);
+}
+function readDXFFile(f){
+  S.reading=f.name; render();
+  const fr=new FileReader();
+  fr.onerror=()=>{ S.reading=null; render(); toast('Could not open this file.'); };
+  fr.onload=()=>{
+    let r;
+    try{ r=readDXF(String(fr.result)); }
+    catch(e){ S.reading=null; render(); toast(e.message||'Could not read this DXF.'); return; }
+    const p=curPart();
+    if(!p.part) p.part=f.name.replace(/\.[^.]+$/,'').slice(0,40);
+    p.L=r.L; p.W=r.W;
+    p.laser.on=true; p.laser.cut=+r.cutM.toFixed(2); p.laser.holes=Math.max(0,r.contours-1);
+    if(r.bends>0){ p.bend.on=true; p.bend.n=r.bends; }
+    if(p.powder.on) p.powder.area=+(2*r.areaM2).toFixed(2);
+    p.file=f.name; p.dxf=r;
+    p.flags=['t','mat'].concat(r.bends>0?[]:['bend.n']);
+    p.assume=[
+      [`Size: ${r.L} × ${r.W} mm`,'DXF outline'],
+      [`Cut length: ${r.cutM.toFixed(2)} m`,`DXF: outline ${r.outlineM.toFixed(2)} m + inside cuts ${r.holeM.toFixed(2)} m`],
+      [`${r.contours} pierces (${r.holes} holes / cut-outs${r.dia?': '+r.dia:''})`,'DXF closed shapes'],
+      r.bends ? [`${r.bends} bends`,'Bend lines in DXF. Please confirm'] : ['Bends: not found','No bend lines in DXF. Please enter'],
+      ['Thickness and material','Not stored in a DXF. Please enter']
+    ].concat(p.powder.on?[[`Coating area: ${p.powder.area} m²`,'DXF net area, both sides']]:[]);
+    S.draft.from='dxf'; S.reading=null; render();
+    toast(r.warn.length?'DXF measured. Check the notes next to the drawing.':'DXF measured. Now enter thickness and material.');
+  };
+  fr.readAsText(f);
 }
 
 /* ----- voice / typed part description (fills the part being edited) ----- */
@@ -176,7 +209,7 @@ function saveQuote(status,po){
   if(d.cust===null){ toast('Pick a customer first'); S.step=1; go('new'); return; }
   const t=totals(), single=d.parts.length===1;
   const snap=deep({
-    parts:t.lines.map(l=>({...l.p, flags:[], assume:[], file:null, price:l.c.price})),
+    parts:t.lines.map(l=>({...l.p, flags:[], assume:[], file:null, dxf:null, price:l.c.price})),
     breaks:d.breaks, transport:d.transport, markup:d.markup, gst:d.gst, terms:d.terms, delivery:d.delivery, validity:d.validity});
   S.quotes.unshift({no:qno(), date:new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short'}), days:0,
     cust:S.customers[d.cust].name,
