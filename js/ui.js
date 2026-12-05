@@ -1,14 +1,19 @@
 /* ===== Manufasturers demo: screens + rendering =====
    Every screen's HTML, the sidebar, live price panel, and render/bind.
-   v5: render() and bind() call saveState() so every change is saved. */
+   v6: part fields use data-o="part" (the part being edited); quote fields use data-o="draft". */
 
 /* ----- input fields ----- */
-const objFor = o => o==='rates'?S.rates : o==='shop'?S.shop : o==='wc'?S.wc : o==='mhr'?S.mhr : S.draft;
-function fld(label,k,o='draft',text=false){
-  const fl = o==='draft' && S.draft.flags.includes(k);
+const objFor = o => o==='rates'?S.rates : o==='shop'?S.shop : o==='wc'?S.wc : o==='mhr'?S.mhr : o==='part'?curPart() : S.draft;
+function fld(label,k,o='part',text=false){
+  const fl = o==='part' && curPart().flags.includes(k);
   return `<div class="fld${fl?' flag':''}"><label class="f">${label}</label>
     <input data-k="${k}" data-o="${o}" ${text?'type="text"':'type="number" step="any" inputmode="decimal" data-num'} value="${esc(getPath(objFor(o),k))}">
     ${fl?'<div class="flagnote">⚠ AI read this — please confirm</div>':''}</div>`;
+}
+function partSpec(p){
+  const m=S.rates.materials[p.mat]||S.rates.materials[0];
+  const ops=[p.laser.on&&'laser cutting', p.bend.on&&p.bend.n>0&&`bending (${p.bend.n})`, p.weld.on&&'welding', p.powder.on&&'powder coating', p.other.on&&'bought-out items'].filter(Boolean).join(', ');
+  return `${esc(m.name)}, ${p.t} mm, ${p.L} × ${p.W} mm${ops?' · '+ops:''}`;
 }
 
 /* ----- icons + logo ----- */
@@ -29,14 +34,16 @@ const LOGO = `<svg viewBox="0 0 64 44" height="28" aria-label="Manufasturers log
 
 /* ----- screens ----- */
 function scrInbox(){
-  const rows = S.inbox.map((r,i)=>`
+  const rows = S.inbox.map((r,i)=>{
+    const nf=r.parts.reduce((a,p)=>a+(p.flags||[]).length,0);
+    return `
     <tr class="click" onclick="openRFQ(${i})">
       <td style="width:48px"><span class="src ${r.src==='wa'?'src-wa':''}">${r.src==='wa'?'WA':'@'}</span></td>
-      <td><div class="b">${esc(r.from)}</div><div class="muted">${esc(r.subject)}</div></td>
+      <td><div class="b">${esc(r.from)}</div><div class="muted">${esc(r.subject)}${r.parts.length>1?' · '+r.parts.length+' parts':''}</div></td>
       <td class="muted">${r.time}</td>
-      <td><span class="tag ${r.flags.length?'t-Follow-up':'t-Won'}">${r.flags.length? r.flags.length+' fields to check':'Draft ready'}</span></td>
+      <td><span class="tag ${nf?'t-Follow-up':'t-Won'}">${nf? nf+' fields to check':'Draft ready'}</span></td>
       <td class="r"><button class="btn btn-s btn-sm">Open draft →</button></td>
-    </tr>`).join('');
+    </tr>`;}).join('');
   return `<h1>RFQ inbox</h1><div class="sub">Enquiries from email and WhatsApp, pre-read by AI</div>
     <div class="banner"><b>AI reads, you decide.</b> AI only fills in part details. Every rupee comes from your machines and rate card, and nothing is sent until you check it.</div>
     <div class="card">${S.inbox.length
@@ -144,7 +151,7 @@ function scrRates(){
           ${fld('UPI ID for advance','upi','shop',true)}${fld('Advance (%)','advPct','shop')}</div></div>
         <div class="card"><div class="b">Pricing rules</div>
           <div class="g2">${fld('Minimum order value (₹)','minOrder','rates')}${fld('Minimum markup (%)','minMargin','rates')}</div>
-          <div class="muted" style="margin-top:8px">Small jobs are charged at least the minimum order value. You get a warning when markup drops below your minimum.</div></div>
+          <div class="muted" style="margin-top:8px">Small jobs are charged at least the minimum order value (split equally across parts). You get a warning when markup drops below your minimum.</div></div>
         <div class="card"><div class="b">Simple mode rates</div><div class="muted">Used only when the costing method is "Simple ₹ rates" (Machines screen)</div>
           <div class="g2">${fld('Laser ₹ per metre','laserPerM','rates')}${fld('Laser ₹ per pierce','perPierce','rates')}
           ${fld('₹ per bend','perBend','rates')}${fld('Shop hour rate for setup (₹/hr)','shopHr','rates')}${fld('Welding ₹ per cm','weldPerCm','rates')}</div></div>
@@ -163,7 +170,7 @@ function scrRates(){
 }
 
 /* ----- new quote wizard ----- */
-const TITLES=['Customer','Part & material','Operations','Quantities & terms','Review price','Send quote'];
+const TITLES=['Customer','Parts & material','Operations','Quantities & terms','Review price','Send quote'];
 const FROMTXT={mail:'Pre-filled by AI from email.', wa:'Pre-filled by AI from WhatsApp.', drawing:'Pre-filled by AI from your drawing (demo).', voice:'Filled from your spoken or typed description.'};
 const OPS=[
   ['laser','Laser cutting',[['Cut length (m)','laser.cut'],['Holes / cut-outs','laser.holes']]],
@@ -173,18 +180,29 @@ const OPS=[
   ['other','Other / bought-out',[['₹ per piece','other.amt']]]
 ];
 function opInfo(k,c,q){
-  if(!S.draft[k].on) return 'Off';
+  if(!curPart()[k].on) return 'Off';
   const o=c.ops.find(x=>x.k===k); if(!o) return '₹0.00 / pc';
   let s=inr2(o.run+o.setup/q)+' / pc';
   if(o.cycleMin!=null) s+=` · ${o.cycleMin.toFixed(2)} min/pc`;
   if(o.setupMin) s+=` + ${Math.round(o.setupMin)} min setup`;
   return s+` · ${esc(o.wc)}`;
 }
+function partTabs(){
+  const d=S.draft;
+  return `<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px">
+      <div class="b grow">Parts in this quote (${d.parts.length})</div>
+      <button class="btn btn-s btn-sm" onclick="addPart()">+ Add part</button>
+      <button class="btn btn-s btn-sm" onclick="dupPart()">Duplicate</button>
+      ${d.parts.length>1?'<button class="btn btn-s btn-sm" onclick="delPart()">Remove</button>':''}</div>
+    <div class="chips" style="margin:12px 0 0">${d.parts.map((p,i)=>`<span class="chip ${i===d.active?'on':''}" onclick="selPart(${i})">${i+1}. ${esc(p.part||'Unnamed part')} · ${p.qty} pcs${p.flags.length?' ⚠':''}</span>`).join('')}</div>
+    ${d.parts.length>1?'<div class="muted" style="margin-top:8px">Click a part to edit it. ⚠ = fields the AI wants you to check.</div>':''}</div>`;
+}
 const STEPS=[
   ()=>`<div class="card"><input type="search" placeholder="Search customers" onkeyup="filterCust(this.value)" style="margin-bottom:12px">
        <div class="custgrid">${custCards(true)}</div></div>${custForm()}`,
-  ()=>{const d=S.draft, fl=d.flags.includes('mat');
-       return `<div class="card"><div class="b">Speak or type the part</div>
+  ()=>{const p=curPart(), fl=p.flags.includes('mat');
+       return `${partTabs()}
+       <div class="card"><div class="b">Speak or type the part</div>
          <div class="muted">Example: MS 3 mm, 500 by 300, 4 bends, 4 holes, 50 pieces, powder coat</div>
          <div class="row" style="margin-top:10px;flex-wrap:wrap">
            <input id="vtext" type="text" value="${esc(S.lastSpec)}" placeholder="MS 3 mm 500 by 300 4 bends 50 pieces" style="flex:1;min-width:240px">
@@ -194,63 +212,75 @@ const STEPS=[
        ${S.reading?`<div class="card"><div class="b">AI is reading ${esc(S.reading)}…</div>
          <div class="muted">Finding material, thickness, size, cut length and bends</div><div class="bar"><i></i></div></div>`:''}
        <div class="card">
-         <div class="g2">${fld('Part name','part','draft',true)}
+         <div class="g2">${fld('Part name','part','part',true)}
            <div><label class="f">Drawing (PDF, DXF, STEP or photo)</label>
            <input type="file" accept=".pdf,.dxf,.dwg,.step,.stp,image/*" onchange="aiRead(this)"></div></div>
-         <div class="muted" style="margin-top:6px">${d.file?'Attached: '+esc(d.file):'Upload any drawing to see AI fill the fields below (demo).'}</div>
+         <div class="muted" style="margin-top:6px">${p.file?'Attached: '+esc(p.file):'Upload any drawing to see AI fill the fields below (demo).'}</div>
          <div class="g2"><div class="fld${fl?' flag':''}"><label class="f">Material</label>
-           <select data-k="mat" data-o="draft" data-num>${S.rates.materials.map((m,i)=>`<option value="${i}" ${i==d.mat?'selected':''}>${esc(m.name)} — ₹${m.rate}/kg</option>`).join('')}</select>
+           <select data-k="mat" data-o="part" data-num>${S.rates.materials.map((m,i)=>`<option value="${i}" ${i==p.mat?'selected':''}>${esc(m.name)} — ₹${m.rate}/kg</option>`).join('')}</select>
            ${fl?'<div class="flagnote">⚠ AI read this — please confirm</div>':''}</div>
            ${fld('Quantity (pcs)','qty')}</div>
          <div class="g4">${fld('Thickness (mm)','t')}${fld('Length (mm)','L')}${fld('Width (mm)','W')}
            <div><label class="f">Blank weight</label><input id="wt" disabled></div></div>
        </div>
-       ${d.assume.length?`<div class="card"><div class="b" style="margin-bottom:6px">What the AI assumed</div>
-         <table><tr><th>Value</th><th>Source</th></tr>${d.assume.map(a=>`<tr><td>${esc(a[0])}</td><td class="muted">${esc(a[1])}</td></tr>`).join('')}</table></div>`:''}`;},
-  ()=>{const d=S.draft, c=calc(d.qty);
-       return OPS.map(([k,name,fs])=>`
-       <div class="op ${d[k].on?'on':''}">
+       ${p.assume.length?`<div class="card"><div class="b" style="margin-bottom:6px">What the AI assumed</div>
+         <table><tr><th>Value</th><th>Source</th></tr>${p.assume.map(a=>`<tr><td>${esc(a[0])}</td><td class="muted">${esc(a[1])}</td></tr>`).join('')}</table></div>`:''}`;},
+  ()=>{const p=curPart(), c=calc(p,p.qty);
+       return partTabs() + OPS.map(([k,name,fs])=>`
+       <div class="op ${p[k].on?'on':''}">
          <div class="op-h" onclick="toggleOp('${k}')"><div><div class="b">${name}</div>
-           <div class="muted" id="opc-${k}">${opInfo(k,c,d.qty)}</div></div><div class="sw"></div></div>
-         ${d[k].on?`<div class="op-b"><div class="g2">${fs.map(f=>fld(f[0],f[1])).join('')}</div></div>`:''}
+           <div class="muted" id="opc-${k}">${opInfo(k,c,p.qty)}</div></div><div class="sw"></div></div>
+         ${p[k].on?`<div class="op-b"><div class="g2">${fs.map(f=>fld(f[0],f[1])).join('')}</div></div>`:''}
        </div>`).join('')
        +`<div class="muted">${S.mode==='time'?'Machine-time costing: setup and cycle minutes come from your Machines screen.':'Simple costing: ₹ rates from your Rate card.'}</div>`;},
   ()=>`<div class="card"><div class="b">Quantity breaks</div>
-         <div class="g4">${[0,1,2,3].map(i=>fld('Break '+(i+1)+' (pcs)','breaks.'+i)).join('')}</div>
-         <div class="g4">${fld('Quoted quantity','qty')}${fld('Transport (₹, whole order)','transport')}${fld('Markup (%)','markup')}${fld('GST (%)','gst')}</div></div>
+         <div class="muted">Prices at these quantities are shown for each part on the Review step.</div>
+         <div class="g4">${[0,1,2,3].map(i=>fld('Break '+(i+1)+' (pcs)','breaks.'+i,'draft')).join('')}</div>
+         <div class="g3">${fld('Transport (₹, whole order)','transport','draft')}${fld('Markup (%)','markup','draft')}${fld('GST (%)','gst','draft')}</div>
+         <div class="muted" style="margin-top:8px">Transport is split equally across the parts. Each part's quantity is set on the Parts step.</div></div>
        <div class="card"><div class="b">Terms</div>
-         <div class="g3">${fld('Payment terms','terms','draft',true)}${fld('Delivery (empty = auto estimate)','delivery','draft',true)}${fld('Validity (days)','validity')}</div></div>`,
-  ()=>{const d=S.draft, t=totals(), c=t.c, q=d.qty, w=guards(c), adv=Math.round(t.grand*S.shop.advPct/100);
+         <div class="g3">${fld('Payment terms','terms','draft',true)}${fld('Delivery (empty = auto estimate)','delivery','draft',true)}${fld('Validity (days)','validity','draft')}</div></div>`,
+  ()=>{const d=S.draft, t=totals(), p=curPart(), c=calc(p,p.qty), q=p.qty, w=guards(t), adv=Math.round(t.grand*S.shop.advPct/100), multi=d.parts.length>1;
        return `${w.map(x=>`<div class="warnbox">⚠ ${x}</div>`).join('')}
-       <div class="card"><div class="b" style="margin-bottom:6px">Routing and cost per piece</div><table>
+       <div class="card"><div class="b" style="margin-bottom:6px">Parts in this quote</div><table>
+         <tr><th>#</th><th>Part</th><th class="r">Qty</th><th class="r">Cost / pc</th><th class="r">Price / pc</th><th class="r">Amount</th></tr>
+         ${t.lines.map((l,i)=>`<tr class="click" onclick="selPart(${i})"><td${i===d.active?' style="color:var(--brand-ink);font-weight:700"':''}>${i+1}</td>
+           <td><div class="b">${esc(l.p.part||'Unnamed part')}</div><div class="muted">${partSpec(l.p)}</div></td>
+           <td class="r">${l.p.qty}</td><td class="r">${inr2(l.c.per)}</td><td class="r b">${inr(l.c.price)}</td><td class="r">${inr(l.amt)}</td></tr>`).join('')}
+         <tr class="tot"><td></td><td>Subtotal</td><td></td><td></td><td></td><td class="r">${inr(t.sub)}</td></tr></table>
+         ${multi?'<div class="muted" style="margin-top:8px">Click a part to see its routing and quantity breaks below.</div>':''}</div>
+       <div class="card"><div class="b" style="margin-bottom:6px">Routing and cost per piece${multi?` · Part ${d.active+1}: ${esc(p.part||'Unnamed part')}`:''}</div><table>
          <tr><th>Operation</th><th>Work center</th><th class="r">Setup min / batch</th><th class="r">Cycle min / pc</th><th class="r">₹ / pc</th></tr>
          <tr><td>Material<div class="muted">${c.kg.toFixed(2)} kg × ₹${c.m.rate}/kg + ${S.rates.scrap}% scrap</div></td><td class="muted">${esc(c.m.name)}</td><td class="r">—</td><td class="r">—</td><td class="r">${inr2(c.mat)}</td></tr>
          ${c.ops.map(o=>`<tr><td>${o.name}</td><td class="muted">${esc(o.wc)}</td><td class="r">${o.setupMin?Math.round(o.setupMin):'—'}</td><td class="r">${o.cycleMin!=null?o.cycleMin.toFixed(2):'—'}</td><td class="r">${inr2(o.run+o.setup/q)}</td></tr>`).join('')}
-         <tr><td>Transport<div class="muted">₹${d.transport} shared over ${q} pcs</div></td><td></td><td class="r">—</td><td class="r">—</td><td class="r">${inr2(c.transPc)}</td></tr>
+         <tr><td>Transport<div class="muted">₹${Math.round(c.trans)} shared over ${q} pcs${multi?` (₹${d.transport} split across ${d.parts.length} parts)`:''}</div></td><td></td><td class="r">—</td><td class="r">—</td><td class="r">${inr2(c.transPc)}</td></tr>
          <tr><td class="b">Total cost</td><td></td><td></td><td></td><td class="r b">${inr2(c.per)}</td></tr>
          <tr><td>Markup ${d.markup}%${c.minApplied?' (minimum order applied)':''}</td><td></td><td></td><td></td><td class="r">${inr2(c.price-c.per)}</td></tr>
          <tr class="tot"><td>Price per piece</td><td></td><td></td><td></td><td class="r" style="color:var(--brand-ink)">${inr(c.price)}</td></tr></table></div>
        <div class="g2" style="gap:0 14px;align-items:start">
-         <div class="card"><table><tr><th>Qty</th><th class="r">Price/pc</th><th class="r">Total</th><th class="r">Lead time</th></tr>
-           ${d.breaks.filter(x=>x>0).map(x=>{const b=calc(x);return `<tr><td>${x}</td><td class="r b">${inr(b.price)}</td><td class="r">${inr(b.price*x)}</td><td class="r muted">${lead(x)} days</td></tr>`;}).join('')}</table>
+         <div class="card"><div class="b" style="margin-bottom:6px">Quantity breaks${multi?` · Part ${d.active+1}`:''}</div>
+           <table><tr><th>Qty</th><th class="r">Price/pc</th><th class="r">Total</th><th class="r">Lead time</th></tr>
+           ${d.breaks.filter(x=>x>0).map(x=>{const b=calc(p,x);return `<tr><td>${x}</td><td class="r b">${inr(b.price)}</td><td class="r">${inr(b.price*x)}</td><td class="r muted">${lead(p,x)} days</td></tr>`;}).join('')}</table>
            <div class="muted" style="margin-top:10px">Setup and transport spread over more pieces, so bigger quantities get a lower price.</div></div>
          <div class="card"><table>
-           <tr><td>Subtotal (${q} × ${inr(c.price)})</td><td class="r">${inr(t.sub)}</td></tr>
+           <tr><td>Subtotal (${multi?d.parts.length+' parts':q+' × '+inr(c.price)})</td><td class="r">${inr(t.sub)}</td></tr>
            <tr><td>GST ${d.gst}%</td><td class="r">${inr(t.gst)}</td></tr>
            <tr class="tot"><td>Grand total</td><td class="r">${inr(t.grand)}</td></tr>
            <tr><td>Advance ${S.shop.advPct}%</td><td class="r">${inr(adv)}</td></tr></table>
            <div class="muted" style="margin-top:6px">Rupees ${words(t.grand)} only</div></div>
        </div>`;},
-  ()=>{const d=S.draft, t=totals(), c=t.c, cu=S.customers[d.cust]||{name:'—',city:''}, adv=Math.round(t.grand*S.shop.advPct/100);
-       const ops=[d.laser.on&&'laser cutting',d.bend.on&&`bending (${d.bend.n})`,d.weld.on&&'welding',d.powder.on&&'powder coating'].filter(Boolean).join(', ');
+  ()=>{const d=S.draft, t=totals(), cu=S.customers[d.cust]||{name:'—',city:''}, adv=Math.round(t.grand*S.shop.advPct/100), single=d.parts.length===1, p0=d.parts[0];
        return `<div class="paper">
          <div class="qp-h"><div><div class="qp-shop">${esc(S.shop.name)}</div><div class="pm">${esc(S.shop.phone)} · ${esc(S.shop.gstin)}</div></div>
            <div style="text-align:right"><div style="color:#C23D00;font-weight:700;letter-spacing:.5px">QUOTATION</div><div>${qno()}</div><div class="pm">${new Date().toLocaleDateString('en-IN')}</div></div></div>
-         <div><b>To:</b> ${esc(cu.name)}, ${esc(cu.city)}</div>
-         <div style="margin:6px 0 12px"><b>Part:</b> ${esc(d.part||'—')} · ${esc(c.m.name)}, ${d.t} mm, ${d.L} × ${d.W} mm${ops?' · '+ops:''}</div>
-         <table><tr><th>Quantity</th><th style="text-align:right">Rate / pc</th><th style="text-align:right">Amount</th><th style="text-align:right">Delivery</th></tr>
-           ${d.breaks.filter(x=>x>0).map(x=>{const b=calc(x);return `<tr><td>${x} pcs</td><td style="text-align:right">${inr(b.price)}</td><td style="text-align:right">${inr(b.price*x)}</td><td style="text-align:right">${lead(x)} days</td></tr>`;}).join('')}</table>
-         <table style="margin-top:12px"><tr><td>Selected: ${d.qty} pcs × ${inr(c.price)}</td><td style="text-align:right">${inr(t.sub)}</td></tr>
+         <div style="margin-bottom:12px"><b>To:</b> ${esc(cu.name)}, ${esc(cu.city)}</div>
+         <table><tr><th>#</th><th>Part and specification</th><th style="text-align:right">Qty</th><th style="text-align:right">Rate / pc</th><th style="text-align:right">Amount</th></tr>
+           ${t.lines.map((l,i)=>`<tr><td>${i+1}</td><td><b>${esc(l.p.part||'Part '+(i+1))}</b><div class="pm">${partSpec(l.p)}</div></td>
+             <td style="text-align:right">${l.p.qty}</td><td style="text-align:right">${inr(l.c.price)}</td><td style="text-align:right">${inr(l.amt)}</td></tr>`).join('')}</table>
+         ${single?`<div class="pm" style="margin-top:12px">Price at other quantities</div>
+           <table><tr><th>Quantity</th><th style="text-align:right">Rate / pc</th><th style="text-align:right">Amount</th><th style="text-align:right">Delivery</th></tr>
+           ${d.breaks.filter(x=>x>0).map(x=>{const b=calc(p0,x);return `<tr><td>${x} pcs</td><td style="text-align:right">${inr(b.price)}</td><td style="text-align:right">${inr(b.price*x)}</td><td style="text-align:right">${lead(p0,x)} days</td></tr>`;}).join('')}</table>`:''}
+         <table style="margin-top:12px"><tr><td>Subtotal</td><td style="text-align:right">${inr(t.sub)}</td></tr>
            <tr><td>GST ${d.gst}%</td><td style="text-align:right">${inr(t.gst)}</td></tr>
            <tr class="tot"><td>Total</td><td style="text-align:right">${inr(t.grand)}</td></tr></table>
          <div class="pm">Rupees ${words(t.grand)} only</div>
@@ -284,16 +314,17 @@ function scrNew(){
     </div>`;
 }
 function panelHTML(){
-  const d=S.draft, t=totals(), c=t.c, cu=S.customers[d.cust], q=d.qty, w=guards(c);
+  const d=S.draft, t=totals(), cu=S.customers[d.cust], p=curPart(), c=calc(p,p.qty), q=p.qty, w=guards(t), multi=d.parts.length>1;
   const li=[['Material',c.mat], ...c.ops.map(o=>[o.name,o.run+o.setup/q]), ['Transport share',c.transPc]].filter(x=>x[1]>0);
   const hist=cu?S.quotes.filter(x=>x.cust===cu.name).slice(0,3):[];
   const adv=Math.round(t.grand*S.shop.advPct/100);
-  return `<div class="card"><div class="row"><div class="muted grow">Live price</div><span class="tag t-Draft">${S.mode==='time'?'Machine time':'Simple rates'}</span></div>
+  return `<div class="card"><div class="row"><div class="muted grow">Live price${multi?` · part ${d.active+1} of ${d.parts.length}`:''}</div><span class="tag t-Draft">${S.mode==='time'?'Machine time':'Simple rates'}</span></div>
     <div class="price">${inr(c.price)} <span style="font-size:15px;color:var(--muted)">/ pc</span></div>
-    <div class="muted" style="margin:4px 0 12px">${cu?esc(cu.name)+' · ':''}${q} pcs · ${esc(d.part||'Unnamed part')}</div>
+    <div class="muted" style="margin:4px 0 12px">${cu?esc(cu.name)+' · ':''}${q} pcs · ${esc(p.part||'Unnamed part')}</div>
     ${li.map(x=>`<div class="li"><span>${x[0]}</span><span>${inr2(x[1])}</span></div>`).join('')}
     <div class="li b"><span>Cost / pc</span><span>${inr2(c.per)}</span></div>
     <div class="li"><span>Markup ${d.markup}%</span><span>${inr2(c.price-c.per)}</span></div>
+    ${multi?`<div class="b" style="margin-top:14px">All parts</div>${t.lines.map((l,i)=>`<div class="li"><span>${i+1}. ${esc(l.p.part||'Unnamed part')} × ${l.p.qty}</span><span>${inr(l.amt)}</span></div>`).join('')}`:''}
     <div class="li" style="margin-top:10px"><span>Subtotal</span><span>${inr(t.sub)}</span></div>
     <div class="li"><span>GST ${d.gst}%</span><span>${inr(t.gst)}</span></div>
     <div class="li" style="font-weight:700;font-size:15px"><span>Total</span><span>${inr(t.grand)}</span></div>
@@ -307,18 +338,30 @@ function panelHTML(){
 }
 
 function scrBuyer(){
-  const d=S.draft, cu=S.customers[d.cust]||{name:'Customer'}, m=calc(d.qty).m;
-  const br=[...new Set([...d.breaks.filter(x=>x>0), d.qty])].sort((a,b)=>a-b);
+  const d=S.draft, cu=S.customers[d.cust]||{name:'Customer'}, single=d.parts.length===1;
+  let body='';
+  if(single){
+    const p=d.parts[0], m=calc(p,p.qty).m;
+    const br=[...new Set([...d.breaks.filter(x=>x>0), p.qty])].sort((a,b)=>a-b);
+    body=`<div class="muted" style="margin:14px 0">${esc(p.part||'Part')} · ${esc(m.name)}, ${p.t} mm, ${p.L} × ${p.W} mm</div>
+      <div class="b" style="margin-bottom:8px">Choose quantity</div>
+      ${br.map(x=>{const c=calc(p,x);return `<div class="cust ${x===S.buyQty?'sel':''}" style="margin-bottom:8px" onclick="S.buyQty=${x};render()">
+        <div class="grow"><div class="b">${x} pcs</div><div class="muted">${inr(c.price)} / pc · about ${lead(p,x)} working days</div></div>
+        <div class="amt">${inr(Math.round(c.price*x*(1+d.gst/100)))}</div></div>`;}).join('')}`;
+  } else {
+    const t=totals();
+    body=`<div class="b" style="margin:14px 0 8px">${d.parts.length} parts</div>
+      <table>${t.lines.map((l,i)=>`<tr><td>${i+1}. <b>${esc(l.p.part||'Part '+(i+1))}</b><div class="muted">${partSpec(l.p)}</div></td>
+        <td class="r">${l.p.qty} × ${inr(l.c.price)}</td><td class="r amt">${inr(l.amt)}</td></tr>`).join('')}
+        <tr class="tot"><td>Total incl. GST ${d.gst}%</td><td></td><td class="r">${inr(t.grand)}</td></tr></table>
+      <div class="muted" style="margin-top:6px">Delivery ${esc(deliveryText())}</div>`;
+  }
   return `<div class="row noprint"><button class="btn btn-s" onclick="go('new')">← Back to quote</button>
       <span class="muted">This is what your customer sees when they open the quote link (demo).</span></div>
     <div class="card" style="max-width:720px;margin-top:14px">
       <div class="row"><div class="grow"><div class="qp-shop">${esc(S.shop.name)}</div><div class="muted">Quotation ${qno()} · for ${esc(cu.name)}</div></div>
         <span class="tag t-Sent">Valid ${d.validity} days</span></div>
-      <div class="muted" style="margin:14px 0">${esc(d.part||'Part')} · ${esc(m.name)}, ${d.t} mm, ${d.L} × ${d.W} mm</div>
-      <div class="b" style="margin-bottom:8px">Choose quantity</div>
-      ${br.map(x=>{const c=calc(x);return `<div class="cust ${x===S.buyQty?'sel':''}" style="margin-bottom:8px" onclick="S.buyQty=${x};render()">
-        <div class="grow"><div class="b">${x} pcs</div><div class="muted">${inr(c.price)} / pc · about ${lead(x)} working days</div></div>
-        <div class="amt">${inr(Math.round(c.price*x*(1+d.gst/100)))}</div></div>`;}).join('')}
+      ${body}
       <div class="g2"><div><label class="f">Your PO number</label><input id="po" type="text" placeholder="PO-2026-118"></div>
         <div><label class="f">Attach PO (optional)</label><input type="file"></div></div>
       <button class="btn btn-p" style="margin-top:16px;width:100%" onclick="buyerAccept()">Accept quote</button>
@@ -348,9 +391,12 @@ function bind(){
       const o=objFor(el.dataset.o);
       const v=('num' in el.dataset)?(parseFloat(el.value)||0):el.value;
       setPath(o,el.dataset.k,v);
-      if(o===S.draft && S.draft.flags.includes(el.dataset.k)){
-        S.draft.flags=S.draft.flags.filter(f=>f!==el.dataset.k);
-        const w=el.closest('.fld'); if(w){ w.classList.remove('flag'); w.querySelector('.flagnote')?.remove(); }
+      if(el.dataset.o==='part'){
+        const p=curPart();
+        if(p.flags.includes(el.dataset.k)){
+          p.flags=p.flags.filter(f=>f!==el.dataset.k);
+          const w=el.closest('.fld'); if(w){ w.classList.remove('flag'); w.querySelector('.flagnote')?.remove(); }
+        }
       }
       if(o===S.shop){ $('#topTitle').textContent=S.shop.name; $('#topSub').textContent=S.shop.gstin; }
       updateLive(); saveState();
@@ -360,10 +406,10 @@ function bind(){
 function updateLive(){
   if(S.screen==='machines'){ const o=$('#mhrOut'); if(o) o.innerHTML=mhrHTML(); return; }
   if(S.screen!=='new') return;
-  const d=S.draft, c=calc(d.qty);
-  const p=$('#panel'); if(p) p.innerHTML=panelHTML();
+  const p=curPart(), c=calc(p,p.qty);
+  const pn=$('#panel'); if(pn) pn.innerHTML=panelHTML();
   const wt=$('#wt'); if(wt) wt.value=c.kg.toFixed(3)+' kg';
-  OPS.forEach(([k])=>{const e=$('#opc-'+k); if(e) e.innerHTML=opInfo(k,c,d.qty);});
+  OPS.forEach(([k])=>{const e=$('#opc-'+k); if(e) e.innerHTML=opInfo(k,c,p.qty);});
 }
 function drawQR(){
   const el=$('#qr'); if(!el) return;

@@ -1,5 +1,5 @@
 /* ===== Manufasturers demo: actions =====
-   Everything that happens on a click: navigation, RFQ, voice, save, WhatsApp, CSV.
+   Everything that happens on a click: navigation, parts, RFQ, voice, save, WhatsApp, CSV.
    Loaded last. The final line starts the app. */
 
 /* ----- navigation ----- */
@@ -11,40 +11,63 @@ function jump(n){ if(n>1&&S.draft.cust===null){toast('Pick or add a customer fir
 function setFilter(f){ S.filter=f; render(); }
 function setStatus(i,v){ S.quotes[i].status=v; render(); }
 function setMode(m){ S.mode=m; render(); toast(m==='time'?'Costing by machine time':'Costing by simple ₹ rates'); }
-function toggleOp(k){ S.draft[k].on=!S.draft[k].on; render(); }
+function toggleOp(k){ const p=curPart(); p[k].on=!p[k].on; render(); }
 function pickCust(i){ S.draft.cust=i; render(); }
 function filterCust(q){ q=q.toLowerCase(); document.querySelectorAll('.cust').forEach(e=>e.style.display=e.dataset.name.includes(q)?'':'none'); }
 function newFor(i){ S.draft=blankDraft(); S.draft.cust=i; S.step=2; go('new'); }
 
+/* ----- parts (v6) ----- */
+function selPart(i){ S.draft.active=i; S.lastSpec=''; render(); }
+function addPart(){
+  const d=S.draft; d.parts.push(blankPart()); d.active=d.parts.length-1; S.lastSpec='';
+  if(S.step!==2 && S.step!==3) S.step=2;
+  render(); window.scrollTo(0,0); toast(`Part ${d.parts.length} added. Fill in its details.`);
+}
+function dupPart(){
+  const d=S.draft, c=makePart(curPart());
+  c.part=(c.part||'Part')+' (copy)'; c.flags=[]; c.assume=[]; c.file=null; delete c.price;
+  d.parts.push(c); d.active=d.parts.length-1; render(); toast('Part copied. Change what is different.');
+}
+function delPart(){
+  const d=S.draft; if(d.parts.length<=1) return;
+  const p=curPart();
+  if(!confirm(`Remove part ${d.active+1} (${p.part||'unnamed'}) from this quote?`)) return;
+  d.parts.splice(d.active,1); d.active=Math.min(d.active, d.parts.length-1); render(); toast('Part removed');
+}
+
 /* ----- RFQ inbox, repeat quote, fake AI drawing read ----- */
 function openRFQ(i){
   const r=S.inbox[i], d=blankDraft();
-  Object.assign(d, deep(r.x));
-  d.cust=r.cust; d.flags=[...r.flags]; d.from=r.src; d.rfq=i; d.assume=deep(r.assume||[]);
-  S.draft=d; S.step=2; go('new');
+  d.parts=r.parts.map(makePart); d.active=0;
+  d.cust=r.cust; d.from=r.src; d.rfq=i;
+  S.draft=d; S.step=2; S.lastSpec=''; go('new');
+  if(d.parts.length>1) toast(`${d.parts.length} parts found in this enquiry. Check each one.`);
 }
 function repeatQuote(i){
-  const q=S.quotes[i]; if(!q.d) return;
-  const d=blankDraft(); Object.assign(d, deep(q.d));
+  const q=S.quotes[i]; if(!q.d||!q.d.parts) return;
+  const d=blankDraft(), {parts, ...rest}=deep(q.d);
+  Object.assign(d, rest);
+  d.parts=parts.map(p=>{ const x=makePart(p); x.flags=[]; x.assume=[]; x.file=null; delete x.price; return x; });
+  d.active=0;
   const ci=S.customers.findIndex(c=>c.name===q.cust); d.cust=ci>=0?ci:null; d.repeatOf=q.no;
-  S.draft=d; S.step=4; go('new'); toast(`Copied ${q.no}. Change the quantity and send.`);
+  S.draft=d; S.step=2; S.lastSpec=''; go('new'); toast(`Copied ${q.no}. Change the quantity and send.`);
 }
 function aiRead(inp){
   const f=inp.files&&inp.files[0]; if(!f) return;
   S.reading=f.name; render();
   setTimeout(()=>{
-    Object.assign(S.draft,{
+    Object.assign(curPart(),{
       part:f.name.replace(/\.[^.]+$/,'').slice(0,40), mat:0, t:2, L:600, W:400,
       laser:{on:true,cut:2.4,holes:6}, bend:{on:true,n:2}, powder:{on:true,area:0.48},
-      flags:['t','laser.cut','bend.n'], from:'drawing', file:f.name,
+      flags:['t','laser.cut','bend.n'], file:f.name,
       assume:[['Material: MS','Drawing title block'],['Thickness: 2 mm','Title block. Please confirm'],['Cut length: 2.4 m','Outline plus 6 holes'],['2 bends','Bend lines on drawing. Please confirm'],['Powder coat','Note on drawing']]
     });
-    S.reading=null; render();
+    S.draft.from='drawing'; S.reading=null; render();
     toast('AI filled the part details. Check the orange-outlined fields.');
   },1800);
 }
 
-/* ----- voice / typed part description ----- */
+/* ----- voice / typed part description (fills the part being edited) ----- */
 function parseSpec(s){
   const t=' '+s.toLowerCase().replace(/,/g,' ')+' ', r={};
   if(/\b(ss|stainless)\b|एसएस/.test(t)) r.mat=1;
@@ -65,7 +88,7 @@ function parseSpec(s){
 function applySpec(){
   const inp=$('#vtext'); const text=inp?inp.value:''; S.lastSpec=text;
   if(!text.trim()){ toast('Type or speak the part first'); return; }
-  const r=parseSpec(text), d=S.draft, flags=[], assume=[];
+  const r=parseSpec(text), d=curPart(), flags=[], assume=[];
   if('mat' in r){ d.mat=r.mat; flags.push('mat'); assume.push(['Material: '+S.rates.materials[r.mat].name,'Your description']); }
   if(r.t){ d.t=r.t; flags.push('t'); assume.push(['Thickness: '+r.t+' mm','Your description']); }
   if(r.L){ d.L=r.L; d.W=r.W; flags.push('L','W'); assume.push([`Size: ${r.L} × ${r.W} mm`,'Your description']); }
@@ -76,7 +99,7 @@ function applySpec(){
   if(r.qty){ d.qty=r.qty; flags.push('qty'); }
   if(r.powder){ d.powder.on=true; if(d.L&&d.W){ d.powder.area=+((2*d.L*d.W)/1e6).toFixed(2); assume.push([`Coating area: ${d.powder.area} m²`,'Both sides of the blank']); } flags.push('powder.area'); }
   if(!flags.length){ toast('Could not understand. Try: MS 3 mm 500 by 300 4 bends 50 pieces'); return; }
-  d.flags=flags; d.from='voice'; d.assume=assume; render();
+  d.flags=flags; d.assume=assume; S.draft.from='voice'; render();
   toast(`Filled ${flags.length} fields. Check them before sending.`);
 }
 function startVoice(){
@@ -111,8 +134,13 @@ function applyMHR(){
 function shareWA(){
   const d=S.draft, c=S.customers[d.cust], t=totals(), adv=Math.round(t.grand*S.shop.advPct/100);
   if(!c||!c.phone){toast('Customer has no WhatsApp number');return;}
-  const msg=`Dear ${c.name},\nPlease find our quotation ${qno()} for ${d.part||'your part'}.\n`+
-    `Qty ${d.qty}: ${inr(t.c.price)}/pc + GST ${d.gst}%\nTotal: ${inr(t.grand)} incl. GST\n`+
+  const single=t.lines.length===1;
+  const what=single?(d.parts[0].part||'your part'):`${t.lines.length} parts`;
+  const items=single
+    ? `Qty ${t.lines[0].p.qty}: ${inr(t.lines[0].c.price)}/pc + GST ${d.gst}%\n`
+    : t.lines.map((l,i)=>`${i+1}. ${l.p.part||'Part '+(i+1)}: ${l.p.qty} × ${inr(l.c.price)} = ${inr(l.amt)}`).join('\n')+`\nSubtotal ${inr(t.sub)} + GST ${d.gst}%\n`;
+  const msg=`Dear ${c.name},\nPlease find our quotation ${qno()} for ${what}.\n`+items+
+    `Total: ${inr(t.grand)} incl. GST\n`+
     `Delivery: ${deliveryText()}. Valid ${d.validity} days.\n`+
     (S.shop.upi?`Advance ${S.shop.advPct}%: ${inr(adv)} via UPI to ${S.shop.upi}\n`:'')+
     `\n– ${S.shop.name}, ${S.shop.phone}`;
@@ -137,16 +165,24 @@ function exportCSV(){
 }
 
 /* ----- customer page + saving ----- */
-function openBuyer(){ if(S.draft.cust===null){toast('Pick a customer first');return;} S.buyQty=S.draft.qty; go('buyer'); }
-function buyerAccept(){ const po=(($('#po')||{}).value||'').trim(); S.draft.qty=S.buyQty; saveQuote('Won',po); }
+function openBuyer(){ if(S.draft.cust===null){toast('Pick a customer first');return;} S.buyQty=S.draft.parts[0].qty; go('buyer'); }
+function buyerAccept(){
+  const po=(($('#po')||{}).value||'').trim();
+  if(S.draft.parts.length===1) S.draft.parts[0].qty=S.buyQty;
+  saveQuote('Won',po);
+}
 function saveQuote(status,po){
   const d=S.draft;
   if(d.cust===null){ toast('Pick a customer first'); S.step=1; go('new'); return; }
-  const t=totals();
-  const snap=deep({part:d.part,mat:d.mat,t:d.t,L:d.L,W:d.W,qty:d.qty,laser:d.laser,bend:d.bend,weld:d.weld,powder:d.powder,other:d.other,
-    breaks:d.breaks,transport:d.transport,markup:d.markup,gst:d.gst,terms:d.terms,delivery:d.delivery,validity:d.validity});
+  const t=totals(), single=d.parts.length===1;
+  const snap=deep({
+    parts:t.lines.map(l=>({...l.p, flags:[], assume:[], file:null, price:l.c.price})),
+    breaks:d.breaks, transport:d.transport, markup:d.markup, gst:d.gst, terms:d.terms, delivery:d.delivery, validity:d.validity});
   S.quotes.unshift({no:qno(), date:new Date().toLocaleDateString('en-IN',{day:'2-digit',month:'short'}), days:0,
-    cust:S.customers[d.cust].name, part:d.part||'Part', qty:d.qty, pc:t.c.price, amt:t.grand, status, po:po||'', d:snap});
+    cust:S.customers[d.cust].name,
+    part: single ? (d.parts[0].part||'Part') : `${d.parts[0].part||'Part 1'} + ${d.parts.length-1} more`,
+    qty: single ? d.parts[0].qty : '', pc: single ? t.lines[0].c.price : '',
+    amt:t.grand, status, po:po||'', d:snap});
   if(d.rfq!==null) S.inbox.splice(d.rfq,1);
   S.seq++; S.draft=blankDraft(); S.step=1; S.filter='All'; S.lastSpec='';
   go('quotes');

@@ -1,8 +1,9 @@
-/* ===== Manufasturers demo: save in browser (v5) =====
+/* ===== Manufasturers demo: save in browser =====
    Saves everything to localStorage on every change, loads it on refresh.
-   Data stays on this device and browser only. */
+   Data stays on this device and browser only.
+   v6: new key, because quotes now have a parts list (old v5 data is removed once). */
 
-const STORE_KEY = 'manufasturers-demo-v5';   // change this name when the data shape changes (v6)
+const STORE_KEY = 'manufasturers-demo-v6';   // change this name whenever the data shape changes
 
 function saveState(){
   try{
@@ -13,11 +14,14 @@ function saveState(){
 
 function loadState(){
   try{
+    localStorage.removeItem('manufasturers-demo-v5');   // old single-part data
     const raw = localStorage.getItem(STORE_KEY);
-    if(!raw) return;                           // first visit: use sample data
+    if(!raw) return;                                     // first visit: use sample data
     Object.assign(S, JSON.parse(raw));
     S.reading = null;
-    if(S.screen === 'buyer') S.screen = 'new'; // customer page preview: go back to the quote
+    if(S.screen === 'buyer') S.screen = 'new';          // customer page preview: go back to the quote
+    if(!S.draft || !Array.isArray(S.draft.parts) || !S.draft.parts.length) S.draft = blankDraft();
+    if(S.draft.active >= S.draft.parts.length) S.draft.active = 0;
   }catch(e){
     console.warn('Saved data could not be read. Starting with sample data.');
   }
