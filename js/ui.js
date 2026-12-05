@@ -235,7 +235,7 @@ const STEPS=[
          <div class="g2">${fld('Part name','part','part',true)}${fld('Drawing no. / rev','drawing','part',true)}</div>
          <label class="f">Drawing file (DXF, PDF, STEP or photo)</label>
          <input type="file" accept=".dxf,.dwg,.pdf,.step,.stp,image/*" onchange="aiRead(this)">
-         <div class="muted" style="margin-top:6px">${p.file?'Attached: '+esc(p.file):'Upload a DXF to measure size, cut length and holes for real. PDF, STEP or photo: AI reading is a demo.'}</div>${dxfPreviewHTML(p)}
+                  <div class="muted" style="margin-top:6px">${p.file?'Attached: '+esc(p.file):'Upload a DXF or STEP to measure the part for real. PDF or photo: AI reading is a demo.'}</div>${dxfPreviewHTML(p)}${stepPreviewHTML(p)}
          <div class="g3">${sel('Material','mat','part',S.rates.materials.map(m=>m.name))}${sel('Shape','shape','part',SHAPES)}${fld('Quantity (pcs)','qty')}</div>
          <div class="g4">${fld('Length (mm)','L')}${fld(p.shape==='Sheet/Plate'?'Width (mm)':'Diameter (mm)','W')}${fld(p.shape==='Pipe'?'Wall (mm)':'Thickness (mm)','t')}
            <div><label class="f">Weight per piece</label><input id="wt" disabled></div></div>
@@ -402,7 +402,7 @@ function scrBuyer(){
 const SCREENS={inbox:scrInbox, quotes:scrQuotes, new:scrNew, customers:scrCustomers, machines:scrMachines, rates:scrRates, buyer:scrBuyer};
 function renderAside(){
   const items=[['inbox','RFQ inbox'],['quotes','Quotes'],['customers','Customers'],['rates','Rate card'],['machines','Machine rate']];
-  $('#aside').innerHTML=`<div class="brand">${LOGO}<span class="wm">MANU<b>FAST</b>URERS</span></div>
+    $('#aside').innerHTML=`<a class="brand" href="index.html" style="text-decoration:none">${LOGO}<span class="wm">MANU<b>FAST</b>URERS</span></a>
     <button class="btn btn-p newbtn" onclick="startNew()">+ New quote</button>
     ${items.map(([k,l])=>`<button class="nav ${S.screen===k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${ICON[k]}</svg>${l}${k==='inbox'&&S.inbox.length?`<span class="cnt">${S.inbox.length}</span>`:''}</button>`).join('')}
     <div class="aside-foot muted">Demo version. Prices use sample rates.</div>`;

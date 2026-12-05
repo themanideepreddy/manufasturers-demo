@@ -91,7 +91,8 @@ function aiRead(inp){
   const f=inp.files&&inp.files[0]; if(!f) return;
   const ext=(f.name.split('.').pop()||'').toLowerCase();
   if(ext==='dwg'){ toast('DWG cannot be read in the browser. In your CAD software use Save As → DXF, then upload that.'); inp.value=''; return; }
-  if(ext==='dxf'){ readDXFFile(f); return; }
+    if(ext==='dxf'){ readDXFFile(f); return; }
+  if(ext==='step'||ext==='stp'){ readSTEPFile(f); return; }
   S.reading=f.name; render();
   setTimeout(()=>{
     Object.assign(curPart(),{
