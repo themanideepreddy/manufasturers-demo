@@ -1,5 +1,5 @@
-/* ===== Manufasturers demo: save in browser =====
-   Saves everything to localStorage on every change, loads it on refresh.
+/* ===== Core: save in browser =====
+   Saves everything to localStorage on every change, loads it on refresh (main.js calls loadState).
    Data stays on this device and browser only.
    v8: new key, because pricing now follows the Google Sheet (old data removed once). */
 
@@ -32,5 +32,3 @@ function resetDemo(){
   try{ localStorage.removeItem(STORE_KEY); }catch(e){}
   location.reload();
 }
-
-loadState();
