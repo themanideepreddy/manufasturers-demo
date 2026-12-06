@@ -1,6 +1,6 @@
 /* ===== Manufasturers demo: actions =====
    Everything that happens on a click: navigation, parts, operations, Rate card tables,
-   RFQ, DXF/voice, save, WhatsApp, CSV. Loaded last. The final line starts the app. */
+   RFQ, DXF/typed description, save, WhatsApp, CSV. Loaded last. The final line starts the app. */
 
 /* ----- navigation ----- */
 function go(s){ S.screen=s; render(); window.scrollTo(0,0); }
@@ -139,7 +139,7 @@ function readDXFFile(f){
   fr.readAsText(f);
 }
 
-/* ----- voice / typed part description (fills the part being edited) ----- */
+/* ----- typed part description (fills the part being edited) ----- */
 function parseSpec(s){
   const t=' '+s.toLowerCase().replace(/,/g,' ')+' ', r={};
   if(/\b(ss|stainless)\b|एसएस/.test(t)) r.mat=matByRe(/^ss/i,'SS304');
@@ -159,7 +159,7 @@ function parseSpec(s){
 }
 function applySpec(){
   const inp=$('#vtext'); const text=inp?inp.value:''; S.lastSpec=text;
-  if(!text.trim()){ toast('Type or speak the part first'); return; }
+  if(!text.trim()){ toast('Type the part first'); return; }
   const r=parseSpec(text), p=curPart(), flags=[], assume=[], touched=[];
   const LASER=opName(/laser/i,'Laser cutting'), BEND=opName(/bend/i,'Bending'), DRILL=opName(/drill/i,'Drilling'), PC=opName(/powder|coat/i,'Powder coating');
   if(r.mat){ p.mat=r.mat; flags.push('mat'); assume.push(['Material: '+r.mat,'Your description']); }
@@ -175,16 +175,6 @@ function applySpec(){
   if(!flags.length){ toast('Could not understand. Try: MS 3 mm 500 by 300 4 bends 4 holes 50 pieces'); return; }
   p.flags=flags; p.assume=assume; S.draft.from='voice'; render();
   toast(`Filled ${flags.length} fields. Check them before sending.`);
-}
-function startVoice(){
-  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SR){ toast('Voice input works in Google Chrome. You can type instead.'); return; }
-  const rec=new SR(); rec.lang=$('#vlang').value; rec.interimResults=false; rec.maxAlternatives=1;
-  const b=$('#micBtn'); b.textContent='Listening…';
-  rec.onresult=e=>{ const v=$('#vtext'); if(v) v.value=e.results[0][0].transcript; applySpec(); };
-  rec.onerror=()=>toast('Could not hear clearly. Try again or type it.');
-  rec.onend=()=>{ const bb=$('#micBtn'); if(bb) bb.textContent='● Speak'; };
-  try{ rec.start(); }catch(e){ toast('Microphone not available here.'); b.textContent='● Speak'; }
 }
 
 /* ----- customers, materials ----- */

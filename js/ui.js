@@ -206,7 +206,7 @@ function scrRates(){
 
 /* ----- new quote wizard ----- */
 const TITLES=['Customer','Parts & material','Operations','Quantities & terms','Review price','Send quote'];
-const FROMTXT={mail:'Pre-filled by AI from email.', wa:'Pre-filled by AI from WhatsApp.', drawing:'Pre-filled by AI from your drawing (demo).', voice:'Filled from your spoken or typed description.', dxf:'Measured from your DXF file.'};
+const FROMTXT={mail:'Pre-filled by AI from email.', wa:'Pre-filled by AI from WhatsApp.', drawing:'Pre-filled by AI from your drawing (demo).', voice:'Filled from your typed description.', dxf:'Measured from your DXF file.'};
 function partTabs(){
   const d=S.draft;
   return `<div class="card"><div class="row" style="flex-wrap:wrap;gap:8px">
@@ -222,12 +222,10 @@ const STEPS=[
        <div class="custgrid">${custCards(true)}</div></div>${custForm()}`,
   ()=>{const p=curPart();
        return `${partTabs()}
-       <div class="card"><div class="b">Speak or type the part</div>
+       <div class="card"><div class="b">Type the part</div>
          <div class="muted">Example: MS 3 mm, 500 by 300, 4 bends, 4 holes, 50 pieces, powder coat</div>
          <div class="row" style="margin-top:10px;flex-wrap:wrap">
            <input id="vtext" type="text" value="${esc(S.lastSpec)}" placeholder="MS 3 mm 500 by 300 4 bends 4 holes 50 pieces powder coat" style="flex:1;min-width:240px">
-           <select id="vlang" style="width:120px"><option value="en-IN">English</option><option value="hi-IN">हिन्दी</option></select>
-           <button class="btn btn-s" id="micBtn" onclick="startVoice()">● Speak</button>
            <button class="btn btn-p" onclick="applySpec()">Fill fields</button></div></div>
        ${S.reading?`<div class="card"><div class="b">Reading ${esc(S.reading)}…</div>
          <div class="muted">Finding size, cut length, holes and bends</div><div class="bar"><i></i></div></div>`:''}
