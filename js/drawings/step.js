@@ -1,4 +1,4 @@
-/* ===== Manufasturers: STEP reader, level 1 =====
+/* ===== Drawings: STEP reader, level 1 =====
    Reads a STEP 3D model in the browser with OpenCascade (occt-import-js, LGPL-2.1, loaded from CDN on first use).
    Measures: overall size, volume, surface area, sheet thickness, laser cut length estimate. Shows a rotatable 3D view.
    Not detected (level 2): bends, holes, exact flat pattern. */
@@ -97,9 +97,8 @@ function analyzeStep(meshes){
           view, center:[(x0+x1)/2,(y0+y1)/2,(z0+z1)/2], size:Math.hypot(dims[0],dims[1],dims[2])};
 }
 
-/* ----- upload handler (called from aiRead in app.js) ----- */
+/* ----- upload handler (called from aiRead in upload.js): measure, then fill the part being edited ----- */
 async function readSTEPFile(f){
-  FROMTXT.step='Measured from your STEP 3D model.';
   const first=!window.occtimportjs;
   S.reading=f.name; render();
   if(first) toast('Loading the 3D engine (about 8 MB, first time only)…');
@@ -116,15 +115,15 @@ async function readSTEPFile(f){
   STEP_VIEW={file:f.name, meshes:a.view, center:a.center, size:a.size};
   const {view, ...sum}=a; sum.file=f.name;
   const p=curPart(), r1=v=>Math.round(v*10)/10, r2=v=>Math.round(v*100)/100;
-  const LASER=opName(/laser/i,'Laser cutting'), BEND=opName(/bend/i,'Bending'), DRILL=opName(/drill/i,'Drilling'), PC=opName(/powder|coat/i,'Powder coating');
+  const {LASER, BEND, DRILL, PC}=stdOps();
 
-  if(!p.part) p.part=f.name.replace(/\.[^.]+$/,'').slice(0,40);
+  if(!p.part) p.part=fileBaseName(f.name);
   p.shape='Sheet/Plate'; p.L=r1(a.L); p.W=r1(a.W); p.t=r2(a.t);
   if(a.sheet){ removeOp(p,DRILL); setOp(p,LASER,r2(a.cutM)); if(a.flat) removeOp(p,BEND); }
-  const pi=p.ops.findIndex(o=>o.op===PC); if(pi>=0) p.ops[pi].q=r2(a.areaM2);
+  const pi=opIndex(p,PC); if(pi>=0) p.ops[pi].q=r2(a.areaM2);
   p.file=f.name; p.dxf=null; p.step=sum;
 
-  const idx=n=>p.ops.findIndex(o=>o.op===n), fl=['mat'];
+  const idx=n=>opIndex(p,n), fl=['mat'];
   if(a.sheet){ fl.push('ops.'+idx(LASER)+'.q'); if(!a.flat){ fl.push('W'); if(idx(BEND)>=0) fl.push('ops.'+idx(BEND)+'.q'); } }
   else fl.push('L','W','t');
   p.flags=fl;

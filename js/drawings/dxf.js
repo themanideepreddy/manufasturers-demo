@@ -1,7 +1,8 @@
-/* ===== Manufasturers: DXF reader (v7) =====
+/* ===== Drawings: DXF reader (v7) =====
    Reads a 2D DXF in the browser: size, cut length, pierces, holes, bend lines, net area.
    Supports LINE, ARC, CIRCLE, LWPOLYLINE, POLYLINE, ELLIPSE, SPLINE.
-   No AI, no internet: pure geometry. Thickness and material are NOT in a DXF. */
+   No AI, no internet: pure geometry. Thickness and material are NOT in a DXF.
+   Order in this file: read text → geometry → join shapes → readDXF (measure) → readDXFFile (fill the part) → preview card. */
 
 const DXF_UNITS = {0:1, 1:25.4, 2:304.8, 4:1, 5:10, 6:1000, 8:0.0000254, 9:0.0254, 10:914.4};   // $INSUNITS → mm
 const DXF_SKIP_LAYER = /dim|text|title|border|frame|note|anno|defpoints|center|centre|hidden|etch|mark/i;
@@ -231,6 +232,41 @@ function readDXF(text){
     bends:info.bends, areaM2:net/1e6, warn,
     d, vb:`${f(all.x0-pad)} ${f(-all.y1-pad)} ${f(all.w+2*pad)} ${f(all.h+2*pad)}`
   };
+}
+
+/* ----- upload handler (called from aiRead in upload.js): measure, then fill the part being edited ----- */
+function readDXFFile(f){
+  S.reading=f.name; render();
+  const fr=new FileReader();
+  fr.onerror=()=>{ S.reading=null; render(); toast('Could not open this file.'); };
+  fr.onload=()=>{
+    let r;
+    try{ r=readDXF(String(fr.result)); }
+    catch(e){ S.reading=null; render(); toast(e.message||'Could not read this DXF.'); return; }
+    const p=curPart();
+    const {LASER, BEND, DRILL, PC}=stdOps();
+    const PIERCE=opNames().find(n=>/pierc/i.test(n));
+    if(!p.part) p.part=fileBaseName(f.name);
+    p.shape='Sheet/Plate'; p.L=r.L; p.W=r.W;
+    removeOp(p,DRILL);                                      // holes are laser cut
+    setOp(p,LASER,+r.cutM.toFixed(2));
+    if(PIERCE) setOp(p,PIERCE,r.contours);
+    if(r.bends>0) setOp(p,BEND,r.bends);
+    const pi=opIndex(p,PC); if(pi>=0) p.ops[pi].q=+(2*r.areaM2).toFixed(2);
+    p.file=f.name; p.dxf=r;
+    const idx=n=>opIndex(p,n);
+    p.flags=['t','mat','ops.'+idx(LASER)+'.q'].concat(r.bends>0||idx(BEND)<0?[]:['ops.'+idx(BEND)+'.q']);
+    p.assume=[
+      [`Size: ${r.L} × ${r.W} mm`,'DXF outline'],
+      [`Laser cut length: ${r.cutM.toFixed(2)} m`,`DXF: outline ${r.outlineM.toFixed(2)} m + holes and cut-outs ${r.holeM.toFixed(2)} m (all laser cut)`],
+      [`${r.holes} holes / cut-outs${r.dia?': '+r.dia:''}`,`If you drill them instead: set laser to ${r.outlineM.toFixed(2)} m and add ${DRILL} × ${r.holes}`],
+      r.bends ? [`${r.bends} bends`,'Bend lines in DXF. Please confirm'] : ['Bends: not found','No bend lines in DXF. Please check'],
+      ['Thickness and material','Not stored in a DXF. Please enter']
+    ].concat(pi>=0?[[`Coating area: ${p.ops[pi].q} m²`,'DXF net area, both sides']]:[]);
+    S.draft.from='dxf'; S.reading=null; render();
+    toast(r.warn.length?'DXF measured. Check the notes next to the drawing.':'DXF measured. Now enter thickness and material.');
+  };
+  fr.readAsText(f);
 }
 
 /* ----- the "Read from DXF" card shown under the drawing upload ----- */

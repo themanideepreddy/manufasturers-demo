@@ -1,11 +1,10 @@
-/* ===== Manufasturers demo: sample data (v8: same structure as the Google Sheet) =====
-   Shop, pricing settings, materials, operation rates, customers, quotes, RFQ inbox, blank quote.
-   Loaded first. */
+/* ===== Core: app state + sample data (same structure as the Google Sheet) =====
+   S holds everything: screen, shop, rate card, machine rate inputs, customers, quotes, RFQ inbox,
+   and the quote being made (S.draft). store.js saves S in the browser.
+   If you change the shape of S, change STORE_KEY in store.js. */
 
 const UNITS  = ['per m','per bend','per hole','per m²','per cm','per piece','per kg','per minute'];
 const SHAPES = ['Sheet/Plate','Round bar','Pipe'];
-
-function isoToday(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 
 /* Settings + Materials + Rates tabs. The first 4 operation rows and MS are your Sheet's test values; the rest are samples. */
 function defaultRates(){ const d=isoToday(); return {
@@ -111,3 +110,6 @@ function blankDraft(){ const R=S.rates; return {
   from:null, rfq:null, repeatOf:null }; }
 
 S.draft = blankDraft();
+
+/* the part being edited in the quote */
+const curPart = () => S.draft.parts[S.draft.active] || S.draft.parts[0];
